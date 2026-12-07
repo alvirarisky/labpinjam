@@ -1,0 +1,4 @@
+node_modules/
+data/
+test/hasil-e2e.json
+.env

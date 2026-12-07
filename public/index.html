@@ -1,0 +1,424 @@
+<title>LabPinjam</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+
+
+<style>
+
+:root{--bg:#f7f6f1;--surface:#fffefa;--surface-2:#f1f2eb;--fg:#182c27;--muted:#64716b;--line:#dedfd6;--accent:#225d49;--accent-fg:#fff;--accent-soft:#e8eee7;--ok:#256b50;--ok-soft:#e6efe5;--warn:#8e6323;--warn-soft:#f6eedb;--bad:#a54337;--bad-soft:#f9e9e4;--info:#476c82;--info-soft:#e8eef1;--f-body:Arial,Helvetica,sans-serif;--f-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;}body{background:var(--bg);color:var(--fg);font:14px/1.55 var(--f-body)}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--f-body);letter-spacing:-.035em}a{color:inherit}.muted{color:var(--muted)}.small{font-size:12px}.mono,.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}.label{color:var(--muted);font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:700}.brand{display:flex;gap:11px;align-items:center}.brand b{font-family:var(--f-body);letter-spacing:-.06em;font-size:20px;font-weight:800}.brand-mark{width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#e7f2de;flex:none}.brand-mark svg{width:100%;height:100%}
+/* Authentication: typographic, product-first layout */
+.login{min-height:100vh;display:grid;grid-template-columns:minmax(380px,1.04fr) minmax(440px,.96fr);background:var(--surface)}.login-hero{background:#19382d;color:#f3f4e7;padding:clamp(32px,6vw,95px);position:relative;overflow:hidden;display:flex;flex-direction:column;min-height:760px}
+.login-hero .hero-copy{margin:auto 0}.login-hero:after{content:'';position:absolute;width:470px;height:470px;border:1px solid #6b95804c;border-radius:50%;bottom:-170px;right:-180px;box-shadow:0 0 0 65px #ffffff04,0 0 0 130px #ffffff05;pointer-events:none}.login-hero .brand-mark{width:49px;height:49px}.login-hero .brand b{font-size:23px}.hero-copy{position:relative;z-index:1;max-width:600px}.eyebrow{font:600 11px var(--f-mono);letter-spacing:.16em;text-transform:uppercase;color:#b3cfc0}.hero-copy h1{font:800 clamp(46px,5.2vw,83px)/1.04 var(--f-body);letter-spacing:-.075em;margin:25px 0;max-width:660px}.hero-copy h1 em{font-style:normal;color:#a5d0b4}.hero-copy p{color:#bfd0c6;max-width:420px;font-size:16px;line-height:1.75}.hero-bottom{border-top:1px solid #557264;padding-top:23px;font:11px var(--f-mono);letter-spacing:.06em;display:flex;gap:20px;justify-content:space-between;color:#c6d7ca}.login-right{display:flex;align-items:center;justify-content:center;padding:58px 42px}.login-card{width:100%;max-width:425px;display:grid;gap:23px}.login-card .brand{display:none}.login-kicker{font:600 11px var(--f-mono);letter-spacing:.13em;color:var(--accent);text-transform:uppercase}.login-card h2{font-size:34px;letter-spacing:-.06em;line-height:1.2}.login-note{color:var(--muted);font-size:14px;margin-top:-13px}.login form{display:grid;gap:18px;margin-top:8px}.login .field input{height:51px}.login #btn-login{width:100%;height:51px;justify-content:space-between}.demo-acc{padding:19px 20px;border-top:1px solid var(--line);background:#f4f5ee;display:grid;gap:7px;font-size:12px}.demo-acc .label{margin-bottom:7px}.login-foot{font-size:11px;color:#89938c}
+/* App scaffolding */
+.shell{display:grid;grid-template-columns:244px minmax(0,1fr);min-height:100vh}.side{background:#f0f1e9;border-right:1px solid #d9ded5;padding:28px 18px 20px;display:flex;flex-direction:column;gap:32px;min-width:0;position:sticky;top:0;height:100vh}.side .brand{padding:1px 9px 27px;border-bottom:1px solid #d8dfd4}.side .brand-mark{width:39px;height:39px}.side .brand b{font-size:19px}.side .brand .small{font-size:10px;letter-spacing:.02em}.nav-section-title{padding:0 15px 12px;color:#89948a;font:600 10px var(--f-mono);letter-spacing:.14em}.nav{display:grid;gap:3px}.nav button{all:unset;cursor:pointer;display:flex;gap:12px;align-items:center;min-height:44px;padding:0 13px;font-size:13px;font-weight:600;color:#63726a;border-radius:3px;transition:background .15s}.nav button:hover{background:#e1e7df;color:var(--fg)}.nav button[aria-current=page]{background:#dfeae0;color:#204f3e}.nav-index{color:#9ca89c;font:11px var(--f-mono);width:22px;flex:none}.nav button[aria-current=page] .nav-index{color:#346953}.nav button .count{margin-left:auto;display:inline-grid;place-items:center;min-width:22px;height:21px;border-radius:3px;background:#e8d5b3;color:#6e4d1d;font:600 11px var(--f-mono)}.sidebar-meta{margin-top:auto;border-top:1px solid #d5dcd1;padding:18px 8px 2px}.sidebar-meta .mini-label{font:600 10px var(--f-mono);letter-spacing:.12em;color:#87938a;margin-bottom:10px}.who{display:grid;gap:15px}.user-info{display:flex;gap:10px;align-items:center;min-width:0}.avatar{width:36px;height:36px;border:1px solid #c6d6c9;background:#e1eadf;color:#315e49;display:grid;place-items:center;font:700 13px var(--f-body);flex:none}.user-info b{display:block;font-size:12px}.user-info .small{max-width:150px;font-size:10px}.main{max-width:1540px;width:100%;padding:0 clamp(24px,4vw,66px) 70px;display:grid;gap:28px;align-content:start;min-width:0}.topline{height:53px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;color:#839087;font:500 10px var(--f-mono);letter-spacing:.13em}.topline strong{color:var(--accent);font-weight:600}.topline .system-indicator{display:flex;align-items:center;gap:9px;letter-spacing:.02em}.system-indicator:before{content:'';height:7px;width:7px;background:#6a9d72;border-radius:50%}.head{display:flex;justify-content:space-between;align-items:end;gap:18px;flex-wrap:wrap;padding-top:9px}.head h1{font-size:clamp(30px,3.7vw,49px);line-height:1.1;font-weight:800;letter-spacing:-.07em}.head .muted{font-size:13px;margin-top:11px}.section-number{color:#7e9886;font:600 11px var(--f-mono);letter-spacing:.12em;margin-bottom:13px}.head .actions{align-items:center}.section-rule{border:none;border-top:1px solid var(--line);margin:0}
+/* Operational components */
+.panel{background:var(--surface);border:1px solid var(--line);padding:25px 27px;min-width:0}.panel h2{font-size:17px;font-weight:800;letter-spacing:-.04em;margin-bottom:20px}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);background:var(--surface)}.stat{min-height:145px;padding:22px 26px;border-right:1px solid var(--line);display:flex;flex-direction:column;justify-content:space-between;position:relative;gap:10px}.stat:last-child{border:0}.stat .label{font-size:10px;letter-spacing:.11em}.stat .n{font:700 clamp(32px,4vw,54px)/1 var(--f-body);letter-spacing:-.06em}.stat:after{content:'';position:absolute;right:22px;bottom:17px;color:#9eafa2;font-size:19px}.stat.alert .n{color:#aa5144}.stat.alert:after{content:'!';border:1px solid #d3a8a0;width:22px;height:22px;display:grid;place-items:center;font:700 12px var(--f-mono);color:#aa5144}.cols{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(320px,.86fr);gap:20px;align-items:start}.log{display:grid;gap:0}.log div{display:grid;grid-template-columns:103px minmax(0,1fr);gap:16px;padding:11px 0;border-bottom:1px solid #e5e7e0;font-size:12px}.log div:last-child{border:0}.tbl-wrap{overflow:auto;width:100%}table{width:100%;border-collapse:collapse;font-size:12.5px;text-align:left;min-width:670px}th{font:600 10px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:#7a887e;background:#f0f2ec;border-top:1px solid #e1e5dc;border-bottom:1px solid #d7ddd4;padding:15px 14px;white-space:nowrap}td{padding:16px 14px;border-bottom:1px solid #e6e8e0;vertical-align:middle}tr:last-child td{border-bottom:0}tbody tr:hover{background:#f8faf7}.tbl-wrap td:first-child{color:#2b6850;font-weight:600}.empty{padding:36px;text-align:center;color:var(--muted);display:grid;justify-items:center;gap:10px}.pill{display:inline-flex;align-items:center;gap:7px;font:600 10px var(--f-mono);padding:6px 9px;white-space:nowrap;border:1px solid transparent}.pill:before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}.s-Menunggu{background:var(--warn-soft);color:var(--warn)}.s-Disetujui{background:var(--info-soft);color:var(--info)}.s-Ditolak{background:var(--bad-soft);color:var(--bad)}.s-Dibatalkan{background:var(--surface-2);color:var(--muted)}.s-Dikembalikan{background:var(--ok-soft);color:var(--ok)}.s-Terlambat{background:#a54337;color:#fff}
+.btn{min-height:40px;padding:9px 15px;border:1px solid #becfc3;background:#fffefa;display:inline-flex;align-items:center;justify-content:center;gap:12px;border-radius:2px;font-size:12px;font-weight:700;transition:background .15s,transform .15s;white-space:nowrap}.btn:hover{background:#edf3eb;transform:translateY(-1px)}.btn.primary{background:#1d5744;border-color:#1d5744;color:#fff}.btn.primary:hover{background:#123d2e}.btn.danger{color:var(--bad);border-color:#e5c7bf}.btn.sm{min-height:32px;padding:6px 10px;font-size:11px}.actions{display:flex;flex-wrap:wrap;gap:8px}.field{display:grid;gap:7px;min-width:0}.field label{font-size:12px;font-weight:700}.field input,.field select,.field textarea{width:100%;border:1px solid #ccd7cd;background:#fcfcf8;border-radius:2px;min-height:43px;padding:10px 12px;outline:none;transition:border-color .15s,box-shadow .15s}.field input:focus,.field select:focus,.field textarea:focus,.toolbar input:focus,.toolbar select:focus{border-color:#438269;box-shadow:0 0 0 3px #dcece1}.field textarea{min-height:93px;resize:vertical}.field .err{color:var(--bad);font-size:12px}.field.invalid input,.field.invalid select,.field.invalid textarea{border-color:var(--bad);background:#fff6f1}.hint{color:#798780;font-size:11px}.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}form{display:grid;gap:18px}.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:22px}.toolbar input,.toolbar select{border:1px solid #ccd7cd;background:#fdfefa;min-height:42px;padding:9px 13px;border-radius:2px;outline:none;font-size:12px}.toolbar input{flex:1 1 280px;min-width:0}.toolbar select{flex:0 1 220px}.form-panel{max-width:none!important;display:grid;grid-template-columns:minmax(0,1fr) 255px;gap:0;padding:0!important}.form-panel>form{padding:30px 34px}.form-guide{background:#e8ede5;border-left:1px solid var(--line);padding:29px 24px;display:flex;flex-direction:column;gap:19px}.form-guide h3{font-size:19px}.form-guide p{font-size:12px;color:#62776a}.guide-step{padding-top:13px;border-top:1px solid #cad9cd;display:grid;grid-template-columns:27px 1fr;gap:10px;font-size:12px}.guide-step b{font:600 11px var(--f-mono);color:#3c7055}.guide-caption{margin-top:auto;font:10px var(--f-mono);color:#7d9080}.toast{position:fixed;right:22px;bottom:22px;max-width:420px;padding:12px 20px 12px 12px;background:#183b2d;color:white;z-index:30;font-size:13px;box-shadow:0 14px 35px #12271f35;display:flex;align-items:center;gap:10px}.toast.bad{background:#a54337}.modal-bg{position:fixed;inset:0;background:#0a2119a8;z-index:40;display:grid;place-items:center;padding:24px;backdrop-filter:blur(4px)}.modal-bg[hidden],.toast[hidden]{display:none}.modal{background:var(--surface);padding:30px;max-width:480px;width:100%;display:grid;gap:18px;border-top:5px solid #346e53;box-shadow:0 30px 90px #06170e55}.modal h2{font-size:23px}.modal .small{font-size:13px}.footer-signature{margin-top:18px;border-top:1px solid var(--line);padding:17px 0;color:#8c978e;font:10px var(--f-mono);display:flex;justify-content:space-between;gap:15px;letter-spacing:.03em}button:focus-visible,:focus-visible{outline:2px solid #368160;outline-offset:2px}
+@media(max-width:1180px){.shell{grid-template-columns:220px minmax(0,1fr)}.main{padding-left:24px;padding-right:24px}.cols{grid-template-columns:minmax(0,1fr)}.stats .stat{padding:19px}}@media(max-width:800px){.login{grid-template-columns:1fr}.login-hero{min-height:320px;padding:34px 26px}.hero-copy h1{font-size:44px;margin:15px 0}.hero-copy p{font-size:13px}.hero-bottom{font-size:9px}.login-right{padding:40px 24px}.shell{grid-template-columns:1fr}.side{position:relative;height:auto;padding:18px 20px;gap:12px}.side .brand{padding-bottom:13px}.side .nav-section-title,.sidebar-meta .mini-label{display:none}.nav{grid-auto-flow:column;grid-auto-columns:max-content;overflow-x:auto;display:grid;padding:5px 0}.nav button{min-height:38px;padding:0 12px;font-size:12px}.sidebar-meta{padding:8px 0 0;border:0}.who{display:flex;align-items:center;justify-content:space-between}.main{padding:0 20px 44px;gap:22px}.topline{height:45px}.head h1{font-size:34px}.stats{grid-template-columns:repeat(2,1fr)}.stat{min-height:125px;border-bottom:1px solid var(--line)}.stat:nth-child(2){border-right:0}.form-panel{grid-template-columns:1fr}.form-guide{border-left:0;border-top:1px solid var(--line)}.login-hero:after{opacity:.3}}@media(max-width:520px){.stats{grid-template-columns:1fr 1fr}.stat .n{font-size:33px}.stat{padding:17px 13px;min-height:116px}.stat .label{font-size:9px}.panel{padding:17px 14px}.grid2{grid-template-columns:1fr}.form-panel>form{padding:20px}.head h1{font-size:30px}.topline{font-size:9px}.footer-signature{display:block}.login-hero{min-height:365px}.hero-copy h1{font-size:42px}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
+
+
+/* Refinement: restrained system typography and task-first interface */
+body{font:14px/1.48 var(--f-body);letter-spacing:0}
+h1,h2,h3,.brand b{font-family:var(--f-body);letter-spacing:-.025em;font-weight:700}
+.brand b{font-size:19px}.label,.nav-section-title,.mini-label{font-family:var(--f-body)!important;letter-spacing:.035em!important;text-transform:none!important;font-size:11px!important}
+.hero-copy h1{font-family:var(--f-body);font-weight:700;font-size:clamp(44px,5vw,68px);letter-spacing:-.045em;line-height:1.1}
+.hero-copy p{font-size:15px;line-height:1.5;max-width:350px;color:#D7E7DD}
+.hero-bottom{font:12px var(--f-body);letter-spacing:0}
+.login-hero:after{display:none}.login-hero{background:#1c382e;min-height:640px}
+.login-card h2{font-size:30px;letter-spacing:-.025em}.login-kicker,.eyebrow{display:none}
+.login-note{margin-top:-12px}.login-foot{font-size:12px}
+.side{background:#F1F2EC;gap:23px}.side .brand{padding-bottom:20px}.nav-index{font-family:var(--f-body);font-size:11px}
+.nav button{font-weight:500;font-size:13px}.nav button[aria-current=page]{font-weight:700;background:#E0E9DF}
+.topline{height:48px;font:12px var(--f-body);letter-spacing:0;text-transform:none}
+.head{padding-top:5px}.head h1{font-size:clamp(27px,3vw,37px);font-weight:700;letter-spacing:-.035em}
+.head .muted{margin-top:6px}.main{gap:22px}.section-number{display:none}
+.panel{padding:22px 24px}.panel h2{font-size:16px;letter-spacing:-.015em;font-weight:700}
+.stat{min-height:116px;padding:18px 20px}.stat .n{font:700 clamp(28px,3vw,42px)/1.1 var(--f-body);letter-spacing:-.035em}.stat:after{display:none}
+.stat .label{font-size:12px!important}.stats{border-color:#d9e0d9}
+.btn{font-size:13px;font-weight:600}.btn:hover{transform:none}
+.toolbar{margin-bottom:16px}th{font:600 11px var(--f-body);letter-spacing:0;text-transform:none}td{font-size:13px}
+.pill{font:600 11px var(--f-body)}.form-guide h3{font-size:17px;letter-spacing:0}
+.form-guide{gap:14px}.form-guide p{line-height:1.5}.guide-caption{display:none}
+.footer-signature{display:none}
+@media(max-width:800px){.login-hero{min-height:250px}.hero-copy h1{font-size:40px}.hero-bottom{display:none}}
+
+/* Catalog image cards */
+.catalog-section{min-width:0}.catalog-toolbar{padding:16px 0 20px;border-bottom:1px solid var(--line);margin-bottom:24px;align-items:center}.catalog-toolbar input{height:45px;background:var(--surface)}.catalog-toolbar select{min-height:45px;background:var(--surface)}.catalog-count{font-size:12px;color:var(--muted);margin-left:auto;white-space:nowrap}.equipment-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.equipment-card{background:var(--surface);border:1px solid var(--line);min-width:0;overflow:hidden;display:flex;flex-direction:column;transition:border-color .2s ease}.equipment-card:hover{border-color:#95ab9b}.equipment-image{height:190px;background:#ecefe9;position:relative;overflow:hidden}.equipment-image img{display:block;width:100%;height:100%;object-fit:contain;transition:transform .3s ease}.equipment-card:hover .equipment-image img{transform:scale(1.035)}.equipment-code{position:absolute;top:12px;left:12px;background:#fffefaed;padding:4px 8px;font:11px var(--f-mono);color:#405449;border:1px solid #d7dfd6}.equipment-body{padding:18px;display:flex;flex-direction:column;flex:1;gap:12px}.equipment-category{font-size:11px;color:var(--muted)}.equipment-body h2{font-size:17px;font-weight:700;line-height:1.4;letter-spacing:-.02em;min-height:48px}.equipment-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted)}.equipment-meta .available{color:var(--ok);font-weight:700}.equipment-meta .unavailable{color:var(--bad);font-weight:700}.equipment-footer{margin-top:auto;padding-top:14px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted)}.equipment-footer .btn{min-width:95px;justify-content:center}.equipment-footer .btn:disabled{opacity:.55;cursor:not-allowed}.catalog-empty{padding:50px 18px;color:var(--muted);grid-column:1/-1;text-align:center;border:1px dashed var(--line);display:grid;justify-items:center;gap:10px}@media(max-width:1200px){.equipment-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:650px){.equipment-grid{grid-template-columns:1fr}.equipment-image{height:215px}.catalog-toolbar{flex-wrap:wrap}.catalog-count{margin-left:0}}
+
+/* Identitas final: foto-logo RJ45 dan crimping; latar kontras untuk sidebar serta login. */
+.brand-mark{width:52px;height:52px;background:#fff;border-radius:12px;padding:3px;overflow:hidden;border:1px solid #e1e7e0;color:inherit}
+.brand-mark .labpinjam-logo{display:block;width:100%;height:100%;object-fit:contain}
+.login-hero .brand-mark{width:60px;height:60px;background:#fff;border:1px solid rgba(255,255,255,.35)}
+.side .brand-mark{width:46px;height:46px;background:#fff}
+.login-hero .brand b{color:#f4f5ef}
+
+/* Transisi halaman: setiap render ulang #main adalah elemen baru, animasi masuk otomatis terpicu */
+@keyframes viewEnter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.main{animation:viewEnter .24s ease-out}
+
+/* Stagger: baris tabel dan kartu katalog muncul berurutan, dibatasi 14 item pertama */
+tbody tr,.equipment-card{opacity:0;animation:rowEnter .22s ease-out forwards;animation-delay:calc(min(var(--i,0),14)*28ms)}
+@keyframes rowEnter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+
+/* Skeleton: ditampilkan sesaat di #main selama refresh() menunggu respons server */
+.skel-bar{display:block;border-radius:3px;background:linear-gradient(90deg,#eceee6 25%,#e2e5dc 37%,#eceee6 63%);background-size:400% 100%;animation:skelShimmer 1.3s ease-in-out infinite}
+@keyframes skelShimmer{0%{background-position:100% 50%}100%{background-position:0 50%}}
+.skel-panel{display:grid;gap:10px;padding:25px 27px;border:1px solid var(--line);background:var(--surface)}
+
+/* Count-up: lapisan dekoratif di atas angka asli, menghitung naik dari 0 lalu menghilang */
+@property --num{syntax:'<integer>';inherits:false;initial-value:0}
+.n-wrap{position:relative;display:inline-block}
+.count-decor{position:absolute;inset:0;background:var(--surface);counter-reset:num var(--num);
+  animation:countUp .7s ease-out forwards,countHide .7s steps(1) forwards}
+.count-decor::before{content:counter(num)}
+@keyframes countUp{from{--num:0}}
+@keyframes countHide{0%,88%{opacity:1}100%{opacity:0;visibility:hidden}}
+
+/* Feedback interaksi: modal, toast, field error, dan tombol ditekan */
+.btn:active{transform:scale(.97)}
+@keyframes modalBgIn{from{opacity:0}to{opacity:1}}
+@keyframes modalIn{from{opacity:0;transform:scale(.96) translateY(6px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.modal-bg{animation:modalBgIn .18s ease-out}
+.modal{animation:modalIn .2s ease-out}
+@keyframes toastIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.toast{animation:toastIn .22s ease-out}
+@keyframes fieldShake{10%,90%{transform:translateX(-1px)}20%,80%{transform:translateX(2px)}30%,50%,70%{transform:translateX(-4px)}40%,60%{transform:translateX(4px)}}
+.field.invalid input,.field.invalid select,.field.invalid textarea{animation:fieldShake .4s ease-in-out}
+
+/* Karakter maskot: konektor RJ45 bermuka, dipakai di login/empty state/toast */
+.mascot{display:block;flex:none}
+.login-hero .mascot-idle{position:absolute;right:clamp(24px,5vw,80px);bottom:clamp(100px,16vh,170px);width:clamp(70px,9vw,110px);height:auto;animation:mascotBob 2.6s ease-in-out infinite}
+.mascot-idle .mascot-eyes{transform-box:fill-box;transform-origin:center;animation:mascotBlink 4.5s ease-in-out infinite}
+@keyframes mascotBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes mascotBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.mascot-empty{width:64px;height:auto;animation:mascotSway 3.2s ease-in-out infinite}
+@keyframes mascotSway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+.mascot-toast{width:26px;height:auto;animation:mascotPop .45s cubic-bezier(.34,1.56,.64,1)}
+@keyframes mascotPop{0%{transform:scale(.4) translateY(6px);opacity:0}60%{transform:scale(1.15) translateY(-2px);opacity:1}100%{transform:scale(1) translateY(0)}}
+@media(max-width:800px){.login-hero .mascot-idle{display:none}}
+</style>
+
+<div id="app"></div>
+<div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
+<div id="modal" class="modal-bg" hidden></div>
+
+<script>
+(function(){
+"use strict";
+const KEY="labpinjam-v1";
+const MAX_HARI=14;
+const pad=n=>String(n).padStart(2,"0");
+const iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const addDays=(n)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+n);return iso(d)};
+const today=()=>addDays(0);
+const fmt=s=>{if(!s)return"–";const [y,m,d]=s.split("-");return d+"/"+m+"/"+y};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- Lapisan API (pengganti localStorage) ---------- */
+let db={pengguna:[],barang:[],peminjaman:[],log:[]};
+class ApiError extends Error{constructor(status,body){super(body&&body.error||"Terjadi kesalahan.");this.status=status;this.fields=body&&body.fields||{}}}
+async function api(method,url,body){
+  let r;
+  try{r=await fetch(url,{method,credentials:"same-origin",headers:body?{"Content-Type":"application/json"}:{},body:body?JSON.stringify(body):undefined})}
+  catch(e){throw new ApiError(0,{error:"Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi."})}
+  const data=await r.json().catch(()=>null);
+  if(!r.ok){const err=new ApiError(r.status,data);if(r.status===401&&url!=="/api/auth/login"&&sesi){sesi=null;renderLogin("Sesi berakhir. Silakan masuk kembali.")}throw err}
+  return data;
+}
+async function refresh(){
+  const [b,p]=await Promise.all([api("GET","/api/barang"),api("GET","/api/peminjaman")]);
+  db.barang=b.barang;db.peminjaman=p.peminjaman;
+  const map=new Map([[sesi.id,{id:sesi.id,nama:sesi.nama,nomor:sesi.nomor}]]);
+  p.peminjaman.forEach(x=>map.set(x.idPengguna,{id:x.idPengguna,...x.pengguna}));
+  db.pengguna=[...map.values()];
+  if(sesi.peran==="admin"){const d=await api("GET","/api/dashboard");db.log=d.aktivitas}
+}
+// Tampilkan error per kolom dari server (NFR-03)
+function showFieldErrors(err,map){let any=false;for(const[k,id]of Object.entries(map)){if(err.fields&&err.fields[k]){setErr(id,err.fields[k]);any=true}}return any}
+async function aksi(fn,okMsg){try{await fn();await refresh();render(view);if(okMsg)toast(okMsg);return true}catch(e){if(e.status!==401)toast(e.message,true);return e}}
+
+let sesi=null; let view=null; let filter={q:"",kat:"",status:""};
+const $=s=>document.querySelector(s);
+const app=$("#app");
+const user=id=>db.pengguna.find(u=>u.id===id);
+const barang=k=>db.barang.find(b=>b.kode===k);
+const efektif=p=>(p.status==="Disetujui"&&p.tglKembali<today())?"Terlambat":p.status;
+/* ---------- Maskot: konektor RJ45 bermuka (idle/happy/sad/empty) ---------- */
+function mascotSvg(variant,cls){
+  const faces={
+    idle:{eyes:'<circle cx="33" cy="62" r="5" fill="#1d5744"/><circle cx="59" cy="62" r="5" fill="#1d5744"/>',mouth:'M32 80 Q46 90 60 80'},
+    happy:{eyes:'<path d="M27 64 Q33 56 39 64" stroke="#1d5744" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M53 64 Q59 56 65 64" stroke="#1d5744" stroke-width="4" fill="none" stroke-linecap="round"/>',mouth:'M30 78 Q46 94 62 78'},
+    sad:{eyes:'<circle cx="33" cy="64" r="5" fill="#1d5744"/><circle cx="59" cy="64" r="5" fill="#1d5744"/>',mouth:'M32 86 Q46 76 60 86'},
+    empty:{eyes:'<line x1="28" y1="64" x2="38" y2="64" stroke="#1d5744" stroke-width="4" stroke-linecap="round"/><line x1="54" y1="64" x2="64" y2="64" stroke="#1d5744" stroke-width="4" stroke-linecap="round"/>',mouth:'M38 84a8 6 0 0 0 16 0'}
+  };
+  const f=faces[variant]||faces.idle;
+  return`<svg class="mascot ${cls||""}" viewBox="0 0 92 132" fill="none" aria-hidden="true">
+    <path d="M46 0 C30 14,30 26,46 34" stroke="#2f5c49" stroke-width="10" stroke-linecap="round"/>
+    <rect x="38" y="30" width="16" height="10" rx="2" fill="#f3f4e7"/>
+    <rect x="14" y="38" width="64" height="70" rx="10" fill="#fffefa" stroke="#1d5744" stroke-width="4"/>
+    <g stroke="#c9a227" stroke-width="4" stroke-linecap="round">
+      <line x1="24" y1="108" x2="24" y2="122"/><line x1="34" y1="108" x2="34" y2="124"/>
+      <line x1="44" y1="108" x2="44" y2="126"/><line x1="54" y1="108" x2="54" y2="124"/>
+      <line x1="64" y1="108" x2="64" y2="122"/>
+    </g>
+    <g class="mascot-eyes">${f.eyes}</g>
+    <path d="${f.mouth}" stroke="#1d5744" stroke-width="4" stroke-linecap="round" fill="none"/>
+  </svg>`;
+}
+
+const pill=s=>`<span class="pill s-${s}">${s}</span>`;
+const countStat=(id,n)=>`<span class="n-wrap"><span class="n"${id?` id="${id}"`:""}>${n}</span><span class="n count-decor" aria-hidden="true" style="--num:${n}"></span></span>`;
+
+function toast(msg,bad){const t=$("#toast");t.innerHTML=mascotSvg(bad?"sad":"happy","mascot-toast")+`<span>${esc(msg)}</span>`;t.className="toast"+(bad?" bad":"");t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,3200)}
+
+const CATALOG_IMAGES={
+  "BRG-001":"images/brg-001.jpg",
+  "BRG-002":"images/brg-002.jpg",
+  "BRG-003":"images/brg-003.jpg",
+  "BRG-004":"images/brg-004.jpg",
+  "BRG-005":"images/brg-005.jpg",
+  "BRG-006":"images/brg-006.jpg",
+  "BRG-007":"images/brg-007.jpg"
+};
+
+const VIEWS={
+  admin:[["dashboard","Dashboard"],["pengajuan","Pengajuan"],["aktif","Sedang dipinjam"],["barang","Data barang"],["riwayat","Riwayat"]],
+  peminjam:[["katalog","Katalog barang"],["ajukan","Ajukan peminjaman"],["status","Peminjaman saya"]]
+};
+const ADMIN_ONLY=new Set(["dashboard","pengajuan","aktif","barang","riwayat"]);
+
+/* ---------- FR-01 Login ---------- */
+function renderLogin(err){
+  sesi=null;
+  app.innerHTML=`<div class="login"><section class="login-hero"><div class="brand"><div class="brand-mark"><img class="labpinjam-logo" src="logo.png" alt="Logo LabPinjam RJ45 dan crimping tool"></div><div><b>LabPinjam</b><div class="small" style="color:#acc8b7">Peminjaman barang laboratorium</div></div></div><div class="hero-copy"><h1>Peminjaman<br>barang lab.</h1><p>Cek stok, ajukan pinjam, pantau pengembalian.</p></div>${mascotSvg("idle","mascot-idle")}</section><section class="login-right"><div class="login-card"><h2>Masuk</h2><p class="login-note">Gunakan akun mahasiswa atau laboran.</p>
+    <div class="brand"><div class="brand-mark"><img class="labpinjam-logo" src="logo.png" alt="Logo LabPinjam RJ45 dan crimping tool"></div><div><b>LabPinjam</b><div class="muted small">Peminjaman Barang Laboratorium</div></div></div>
+    <form id="f-login" novalidate>
+      <div class="field" id="fl-user"><label for="lg-user">Nama pengguna</label><input id="lg-user" autocomplete="username"><div class="err"></div></div>
+      <div class="field" id="fl-pass"><label for="lg-pass">Kata sandi</label><input id="lg-pass" type="password" autocomplete="current-password"><div class="err"></div></div>
+      ${err?`<div class="err" id="login-err" style="color:var(--bad);font-size:14px">${esc(err)}</div>`:""}
+      <button class="btn primary" id="btn-login" type="submit">Masuk</button>
+    </form>
+  </div></section></div>`;
+  $("#f-login").addEventListener("submit",e=>{e.preventDefault();
+    const u=$("#lg-user").value.trim(),p=$("#lg-pass").value;
+    clearErr();let ok=true;
+    if(!u){setErr("fl-user","Nama pengguna wajib diisi.");ok=false}
+    if(!p){setErr("fl-pass","Kata sandi wajib diisi.");ok=false}
+    if(!ok)return;
+    const btn=$("#btn-login");btn.disabled=true;
+    api("POST","/api/auth/login",{username:u,password:p}).then(r=>{
+      sesi=r.user;go(sesi.peran==="admin"?"dashboard":"katalog");
+    }).catch(e=>{
+      if(e.status===400&&showFieldErrors(e,{username:"fl-user",password:"fl-pass"})){btn.disabled=false;return}
+      renderLogin(e.message);$("#lg-user").value=u;
+    });
+  });
+}
+function setErr(id,msg){const f=document.getElementById(id);f.classList.remove("invalid");void f.offsetWidth;f.classList.add("invalid");f.querySelector(".err").textContent=msg}
+function clearErr(){document.querySelectorAll(".field.invalid").forEach(f=>{f.classList.remove("invalid");f.querySelector(".err").textContent=""})}
+
+/* ---------- Skeleton: tampil sesaat di #main selama refresh() menunggu respons server ---------- */
+function skeletonMain(){
+  const main=document.getElementById("main");
+  if(!main)return;
+  const bar=(w,h)=>`<span class="skel-bar" style="width:${w};height:${h||"14px"}"></span>`;
+  main.innerHTML=`<div class="topline">${bar("140px","10px")}</div>
+  <div class="head">${bar("260px","34px")}</div>
+  <div class="skel-panel">${bar("92%")}${bar("78%")}${bar("85%")}${bar("60%")}</div>`;
+}
+
+/* ---------- NFR-01 guard ---------- */
+async function go(v){
+  if(!sesi){renderLogin();return false}
+  skeletonMain();
+  try{await refresh()}catch(e){if(e.status!==401)toast(e.message,true);if(!sesi)return false}
+  if(ADMIN_ONLY.has(v)&&sesi.peran!=="admin"){toast("Akses ditolak: halaman ini khusus laboran.",true);v="katalog"; render(v); return false}
+  if(!ADMIN_ONLY.has(v)&&sesi.peran==="admin"&&!["dashboard"].includes(v)&&!VIEWS.admin.some(x=>x[0]===v)){v="dashboard"}
+  render(v);return true;
+}
+
+function shell(title,sub,body,actions=""){
+  const menunggu=db.peminjaman.filter(p=>p.status==="Menunggu").length;
+  const nav=VIEWS[sesi.peran].map(([k,l],i)=>`<button data-go="${k}" ${k===view?'aria-current="page"':""}><span class="nav-index">${String(i+1).padStart(2,"0")}</span>${l}${k==="pengajuan"&&menunggu?`<span class="count">${menunggu}</span>`:""}</button>`).join("");
+  app.innerHTML=`<div class="shell"><aside class="side">
+    <div class="brand"><div class="brand-mark"><img class="labpinjam-logo" src="logo.png" alt="Logo LabPinjam RJ45 dan crimping tool"></div><div><b>LabPinjam</b><div class="muted small">Lab. Sistem Informasi</div></div></div>
+    <div><div class="nav-section-title">${sesi.peran==="admin"?"Menu laboran":"Menu mahasiswa"}</div><nav class="nav" aria-label="Menu utama">${nav}</nav></div>
+    <div class="sidebar-meta"><div class="mini-label">Akun</div><div class="who"><div class="user-info"><span class="avatar">${esc(sesi.nama).slice(0,1).toUpperCase()}</span><div><b>${esc(sesi.nama)}</b><div class="muted small">${sesi.peran==="admin"?"Laboran":"Mahasiswa"} / ${esc(sesi.nomor)}</div></div></div>
+    <button class="btn sm" id="btn-logout">Keluar</button></div></div>
+  </aside><main class="main" id="main"><div class="topline"><span>LABPINJAM <strong>/</strong> ${sesi.peran==="admin"?"Laboran":"Mahasiswa"}</span><span class="system-indicator">Tersambung ke server</span></div><div class="head"><div><h1>${title}</h1>${sub?`<div class="muted">${sub}</div>`:""}</div><div class="actions">${actions}</div></div>${body}</main></div>`;
+  app.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
+  $("#btn-logout").onclick=()=>{api("POST","/api/auth/logout").catch(()=>{}).finally(()=>renderLogin())};
+}
+
+function render(v){view=v;(R[v]||R.katalog)();window.scrollTo(0,0)}
+
+function rowsPinjam(list,mode){
+  if(!list.length)return`<div class="empty">${mascotSvg("empty","mascot-empty")}<p>Belum ada data pada daftar ini.</p></div>`;
+  return`<div class="tbl-wrap"><table><thead><tr><th>ID</th>${mode!=="saya"?"<th>Peminjam</th>":""}<th>Barang</th><th>Jml</th><th>Pinjam</th><th>Kembali</th><th>Keperluan</th><th>Status</th>${mode?"<th>Aksi</th>":""}</tr></thead><tbody>`+
+  list.map((p,i)=>{const d=p.detail[0],b=barang(d.kode),u=user(p.idPengguna),st=efektif(p);
+    let aksi="";
+    if(mode==="ajuan"&&p.status==="Menunggu")aksi=`<div class="actions"><button class="btn sm primary" data-setuju="${p.id}">Setujui</button><button class="btn sm danger" data-tolak="${p.id}">Tolak</button></div>`;
+    if(mode==="aktif"&&p.status==="Disetujui")aksi=`<button class="btn sm primary" data-kembali="${p.id}">Catat pengembalian</button>`;
+    if(mode==="saya"&&p.status==="Menunggu")aksi=`<button class="btn sm danger" data-batal="${p.id}">Batalkan</button>`;
+    return`<tr data-id="${p.id}" style="--i:${i}"><td class="num">${p.id}</td>${mode!=="saya"?`<td>${esc(u?.nama)}<div class="muted small">${esc(u?.nomor)}</div></td>`:""}
+    <td>${esc(b?.nama||d.namaBarang||d.kode)}<div class="muted small mono">${d.kode}</div></td><td class="num">${d.jumlah}</td><td class="num">${fmt(p.tglPinjam)}</td><td class="num">${fmt(p.tglKembali)}</td>
+    <td>${esc(p.keperluan)}${p.catatan?`<div class="muted small">Catatan: ${esc(p.catatan)}</div>`:""}</td><td>${pill(st)}</td>${mode?`<td>${aksi||'<span class="muted small">–</span>'}</td>`:""}</tr>`}).join("")+`</tbody></table></div>`;
+}
+function bindPinjamActions(){
+  app.querySelectorAll("[data-setuju]").forEach(b=>b.onclick=()=>prosesAjuan(b.dataset.setuju,true));
+  app.querySelectorAll("[data-tolak]").forEach(b=>b.onclick=()=>prosesAjuan(b.dataset.tolak,false));
+  app.querySelectorAll("[data-kembali]").forEach(b=>b.onclick=()=>formKembali(b.dataset.kembali));
+  app.querySelectorAll("[data-batal]").forEach(b=>b.onclick=()=>batal(b.dataset.batal));
+}
+
+/* ---------- Modal helper (pengganti confirm()) ---------- */
+function modal(html,onOk){const m=$("#modal");m.innerHTML=`<div class="modal" role="dialog" aria-modal="true">${html}<div class="actions" style="justify-content:flex-end"><button class="btn" id="m-cancel">Batal</button><button class="btn primary" id="m-ok">Simpan</button></div></div>`;m.hidden=false;
+  $("#m-cancel").onclick=()=>m.hidden=true;$("#m-ok").onclick=async()=>{const ok=$("#m-ok");ok.disabled=true;try{if(await onOk()!==false)m.hidden=true}finally{ok.disabled=false}};const f=m.querySelector("input,select,textarea");f&&f.focus()}
+
+/* ---------- FR-05 Proses pengajuan ---------- */
+function prosesAjuan(id,setuju){
+  const p=db.peminjaman.find(x=>x.id===id);const d=p.detail[0];const b=barang(d.kode);
+  modal(`<h2>${setuju?"Setujui":"Tolak"} pengajuan ${id}</h2><div class="small">${esc(user(p.idPengguna).nama)} · ${esc(b.nama)} × ${d.jumlah} · stok tersedia <span class="mono">${b.stokTersedia}</span></div>
+  <div class="field" id="fm-cat"><label for="m-catatan">Catatan untuk peminjam ${setuju?"(opsional)":"(wajib)"}</label><textarea id="m-catatan" placeholder="${setuju?"Misal: ambil di meja laboran pukul 08.00":"Tuliskan alasan penolakan"}"></textarea><div class="err"></div></div>`,()=>{
+    const c=$("#m-catatan").value.trim();
+    if(!setuju&&!c){setErr("fm-cat","Alasan penolakan wajib diisi.");return false}
+    if(setuju&&d.jumlah>b.stokTersedia){setErr("fm-cat",`Stok tidak cukup: tersedia ${b.stokTersedia}, diminta ${d.jumlah}.`);return false}
+    return aksi(()=>api("POST",`/api/peminjaman/${id}/proses`,{keputusan:setuju?"setujui":"tolak",catatan:c}),`Pengajuan ${id} ${setuju?"disetujui":"ditolak"}.`)
+      .then(r=>{if(r===true)return true;if(showFieldErrors(r,{catatan:"fm-cat"}))return false;return true})});
+}
+/* ---------- FR-06 Pengembalian ---------- */
+function formKembali(id){
+  const p=db.peminjaman.find(x=>x.id===id);const d=p.detail[0];const b=barang(d.kode);
+  modal(`<h2>Catat pengembalian ${id}</h2><div class="small">${esc(b.nama)} × ${d.jumlah} · jatuh tempo ${fmt(p.tglKembali)}</div>
+  <div class="field"><label for="m-kondisi">Kondisi saat kembali</label><select id="m-kondisi"><option>Baik</option><option>Rusak ringan</option><option>Rusak berat</option><option>Hilang</option></select></div>`,()=>{
+    const k=$("#m-kondisi").value;
+    return aksi(()=>api("POST",`/api/peminjaman/${id}/kembali`,{kondisi:k}),`Pengembalian ${id} tercatat. Kondisi: ${k}.`).then(()=>true)});
+}
+/* ---------- FR-07 Batalkan ---------- */
+function batal(id){const p=db.peminjaman.find(x=>x.id===id);
+  modal(`<h2>Batalkan pengajuan ${id}?</h2><div class="small">Pengajuan yang dibatalkan tidak dapat diaktifkan kembali.</div>`,()=>aksi(()=>api("POST",`/api/peminjaman/${id}/batal`),`Pengajuan ${id} dibatalkan.`).then(()=>true));
+  $("#m-ok").textContent="Ya, batalkan";}
+
+const R={
+/* ---------- FR-08 Dashboard ---------- */
+dashboard(){
+  const P=db.peminjaman,menunggu=P.filter(p=>p.status==="Menunggu"),aktif=P.filter(p=>p.status==="Disetujui"),telat=aktif.filter(p=>efektif(p)==="Terlambat");
+  const habis=db.barang.filter(b=>b.stokTersedia===0);
+  shell("Dashboard",`Ringkasan per ${fmt(today())}`,`
+  <div class="stats">
+    <div class="stat"><span class="label">Menunggu persetujuan</span>${countStat("st-menunggu",menunggu.length)}</div>
+    <div class="stat"><span class="label">Sedang dipinjam</span>${countStat("st-aktif",aktif.length)}</div>
+    <div class="stat ${telat.length?"alert":""}"><span class="label">Lewat jatuh tempo</span>${countStat("st-telat",telat.length)}</div>
+    <div class="stat"><span class="label">Jenis barang</span>${countStat("",db.barang.length)}</div>
+  </div>
+  <div class="cols">
+    <section class="panel"><h2>Perlu tindakan</h2>${rowsPinjam([...telat,...menunggu],"")}</section>
+    <section class="panel"><h2>Aktivitas terbaru</h2><div class="log">${db.log.slice(0,8).map(l=>`<div><span class="mono muted small">${new Date(l.t).toLocaleString("id-ID",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</span><span>${esc(l.m)}</span></div>`).join("")}</div>
+    ${habis.length?`<h2 style="margin-top:16px">Stok habis</h2><div class="small">${habis.map(b=>esc(b.nama)).join(", ")}</div>`:""}</section>
+  </div>`,`<button class="btn sm" id="btn-reset">Atur ulang ke data awal</button>`);
+  $("#btn-reset").onclick=()=>modal(`<h2>Atur ulang ke data awal?</h2><div class="small">Semua perubahan akan dikembalikan ke kondisi awal.</div>`,()=>api("POST","/api/demo/reset").then(()=>{go("dashboard");toast("Data berhasil diatur ulang.")}).catch(e=>toast(e.message,true)));
+},
+pengajuan(){shell("Pengajuan masuk","Setujui atau tolak pengajuan berstatus Menunggu",`<section class="panel">${rowsPinjam(db.peminjaman.filter(p=>p.status==="Menunggu"),"ajuan")}</section>`);bindPinjamActions()},
+aktif(){const a=db.peminjaman.filter(p=>p.status==="Disetujui").sort((x,y)=>x.tglKembali.localeCompare(y.tglKembali));shell("Sedang dipinjam","Urut berdasarkan jatuh tempo terdekat",`<section class="panel">${rowsPinjam(a,"aktif")}</section>`);bindPinjamActions()},
+riwayat(){const st=filter.status;const list=db.peminjaman.filter(p=>!st||efektif(p)===st).slice().reverse();
+  shell("Riwayat peminjaman","Seluruh transaksi",`<section class="panel"><div class="toolbar"><select id="f-status" aria-label="Filter status"><option value="">Semua status</option>${["Menunggu","Disetujui","Terlambat","Ditolak","Dibatalkan","Dikembalikan"].map(s=>`<option ${s===st?"selected":""}>${s}</option>`).join("")}</select></div>${rowsPinjam(list,"")}</section>`);
+  $("#f-status").onchange=e=>{filter.status=e.target.value;render("riwayat")}},
+/* ---------- FR-02 Kelola barang ---------- */
+barang(){
+  shell("Data barang",`${db.barang.length} jenis barang terdaftar`,`<div class="cols">
+  <section class="panel"><div class="tbl-wrap"><table><thead><tr><th>Kode</th><th>Nama</th><th>Kategori</th><th>Tersedia / Total</th><th>Lokasi</th><th>Aksi</th></tr></thead><tbody id="tb-barang">
+  ${db.barang.map((b,i)=>`<tr data-kode="${b.kode}" style="--i:${i}"><td class="num">${b.kode}</td><td>${esc(b.nama)}</td><td>${esc(b.kategori)}</td><td class="num">${b.stokTersedia} / ${b.stokTotal}</td><td>${esc(b.lokasi)}</td><td><div class="actions"><button class="btn sm" data-edit="${b.kode}">Ubah</button><button class="btn sm danger" data-hapus="${b.kode}">Hapus</button></div></td></tr>`).join("")}
+  </tbody></table></div></section>
+  <section class="panel"><h2 id="fb-title">Tambah barang</h2>
+  <form id="f-barang" novalidate>
+    <input type="hidden" id="b-mode" value="tambah">
+    <div class="grid2"><div class="field" id="fb-kode"><label for="b-kode">Kode barang</label><input id="b-kode" placeholder="BRG-008"><div class="err"></div></div>
+    <div class="field" id="fb-kat"><label for="b-kat">Kategori</label><select id="b-kat"><option value="">Pilih kategori</option>${["Presentasi","Mikrokontroler","Jaringan","Kabel & Adaptor","Multimedia","Lainnya"].map(k=>`<option>${k}</option>`).join("")}</select><div class="err"></div></div></div>
+    <div class="field" id="fb-nama"><label for="b-nama">Nama barang</label><input id="b-nama" placeholder="Misal: Multimeter Digital DT830"><div class="err"></div></div>
+    <div class="grid2"><div class="field" id="fb-stok"><label for="b-stok">Stok total</label><input id="b-stok" type="number" min="0" step="1" placeholder="0"><div class="err"></div></div>
+    <div class="field" id="fb-lok"><label for="b-lok">Lokasi simpan</label><input id="b-lok" placeholder="Rak B1"><div class="err"></div></div></div>
+    <div class="actions"><button class="btn primary" id="btn-simpan-barang" type="submit">Simpan barang</button><button class="btn" type="button" id="btn-batal-edit" hidden>Batal ubah</button></div>
+  </form></section></div>`);
+  app.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{const x=barang(b.dataset.edit);$("#b-mode").value="ubah";$("#fb-title").textContent="Ubah barang "+x.kode;$("#b-kode").value=x.kode;$("#b-kode").disabled=true;$("#b-nama").value=x.nama;$("#b-kat").value=x.kategori;$("#b-stok").value=x.stokTotal;$("#b-lok").value=x.lokasi;$("#btn-batal-edit").hidden=false;$("#b-nama").focus()});
+  $("#btn-batal-edit").onclick=()=>render("barang");
+  app.querySelectorAll("[data-hapus]").forEach(b=>b.onclick=()=>{const k=b.dataset.hapus;
+    if(db.peminjaman.some(p=>["Menunggu","Disetujui"].includes(p.status)&&p.detail.some(d=>d.kode===k))){toast(`${k} tidak dapat dihapus karena masih ada pengajuan/peminjaman aktif.`,true);return}
+    modal(`<h2>Hapus ${k}?</h2><div class="small">${esc(barang(k).nama)} akan dihapus dari katalog.</div>`,()=>aksi(()=>api("DELETE",`/api/barang/${encodeURIComponent(k)}`),`Barang ${k} dihapus.`).then(()=>true));$("#m-ok").textContent="Hapus"});
+  $("#f-barang").addEventListener("submit",e=>{e.preventDefault();clearErr();
+    const mode=$("#b-mode").value,kode=$("#b-kode").value.trim().toUpperCase(),nama=$("#b-nama").value.trim(),kat=$("#b-kat").value,stokS=$("#b-stok").value.trim(),lok=$("#b-lok").value.trim();
+    let ok=true;
+    if(!kode){setErr("fb-kode","Kode barang wajib diisi.");ok=false}
+    else if(!/^BRG-\d{3}$/.test(kode)){setErr("fb-kode","Format kode: BRG-diikuti 3 angka, misal BRG-008.");ok=false}
+    else if(mode==="tambah"&&barang(kode)){setErr("fb-kode",`Kode ${kode} sudah dipakai.`);ok=false}
+    if(!nama){setErr("fb-nama","Nama barang wajib diisi.");ok=false}else if(nama.length<3){setErr("fb-nama","Nama barang minimal 3 karakter.");ok=false}
+    if(!kat){setErr("fb-kat","Pilih salah satu kategori.");ok=false}
+    const stok=Number(stokS);
+    if(stokS===""){setErr("fb-stok","Stok total wajib diisi.");ok=false}else if(!Number.isInteger(stok)||stok<0){setErr("fb-stok","Stok harus bilangan bulat 0 atau lebih.");ok=false}
+    if(!lok){setErr("fb-lok","Lokasi simpan wajib diisi.");ok=false}
+    if(ok&&mode==="ubah"){const x=barang(kode);const dipinjam=x.stokTotal-x.stokTersedia;if(stok<dipinjam){setErr("fb-stok",`Stok total tidak boleh kurang dari ${dipinjam} unit yang sedang dipinjam.`);ok=false}}
+    if(!ok){toast("Data belum tersimpan. Perbaiki kolom yang ditandai.",true);return}
+    const body={kode,nama,kategori:kat,stokTotal:stok,lokasi:lok};
+    const req=mode==="tambah"?api("POST","/api/barang",body):api("PUT",`/api/barang/${encodeURIComponent(kode)}`,body);
+    req.then(async()=>{await refresh();render("barang");toast(mode==="tambah"?`Barang ${kode} tersimpan.`:`Perubahan ${kode} tersimpan.`)})
+      .catch(e=>{if(e.status===401)return;showFieldErrors(e,{kode:"fb-kode",nama:"fb-nama",kategori:"fb-kat",stokTotal:"fb-stok",lokasi:"fb-lok"});toast(e.message,true)});
+  });
+},
+/* ---------- FR-03 Katalog ---------- */
+katalog(){
+  const kats=[...new Set(db.barang.map(b=>b.kategori))];
+  const imageMap=CATALOG_IMAGES;
+  const draw=()=>{
+    const q=filter.q.toLowerCase();
+    const list=db.barang.filter(b=>(!q||b.nama.toLowerCase().includes(q)||b.kode.toLowerCase().includes(q))&&(!filter.kat||b.kategori===filter.kat));
+    $("#catalog-count").textContent=`${list.length} barang`;
+    $("#catalog-grid").innerHTML=list.length?list.map((b,i)=>`<article class="equipment-card" style="--i:${i}">
+      <div class="equipment-image"><img src="${imageMap[b.kode]||imageMap['BRG-001']}" alt="Foto ${esc(b.nama)}" loading="lazy"><span class="equipment-code">${esc(b.kode)}</span></div>
+      <div class="equipment-body"><p class="equipment-category">${esc(b.kategori)}</p><h2>${esc(b.nama)}</h2>
+      <div class="equipment-meta"><span>${esc(b.lokasi)}</span><span class="${b.stokTersedia?'available':'unavailable'}">${b.stokTersedia?`${b.stokTersedia} tersedia`:'Stok habis'}</span></div>
+      <div class="equipment-footer"><span>Stok ${b.stokTersedia} / ${b.stokTotal}</span>${b.stokTersedia?`<button class="btn primary" data-pinjam="${esc(b.kode)}">Pinjam</button>`:'<button class="btn" disabled>Tidak tersedia</button>'}</div></div></article>`).join(""):`<div class="catalog-empty">${mascotSvg("empty","mascot-empty")}<p>Tidak ada barang yang cocok.</p></div>`;
+    app.querySelectorAll("[data-pinjam]").forEach(b=>b.onclick=()=>{R._pilih=b.dataset.pinjam;go("ajukan")});
+  };
+  shell("Katalog barang","Pilih barang yang ingin dipinjam",`<section class="catalog-section">
+    <div class="toolbar catalog-toolbar"><input id="q" type="search" placeholder="Cari nama atau kode barang" value="${esc(filter.q)}" aria-label="Cari barang"><select id="kat" aria-label="Filter kategori"><option value="">Semua kategori</option>${kats.map(k=>`<option ${k===filter.kat?"selected":""}>${esc(k)}</option>`).join("")}</select><span id="catalog-count" class="catalog-count"></span></div>
+    <div class="equipment-grid" id="catalog-grid"></div></section>`);
+  $("#q").oninput=e=>{filter.q=e.target.value;draw()};$("#kat").onchange=e=>{filter.kat=e.target.value;draw()};draw();
+},
+/* ---------- FR-04 Ajukan ---------- */
+ajukan(){
+  const opsi=db.barang.filter(b=>b.stokTersedia>0);
+  shell("Ajukan peminjaman",`Maksimal ${MAX_HARI} hari per peminjaman`,`<section class="panel form-panel">
+  <form id="f-ajuan" novalidate>
+    <div class="field" id="fa-brg"><label for="a-brg">Barang</label><select id="a-brg"><option value="">Pilih barang</option>${opsi.map(b=>`<option value="${b.kode}" ${R._pilih===b.kode?"selected":""}>${esc(b.nama)} (tersedia ${b.stokTersedia})</option>`).join("")}</select><div class="err"></div></div>
+    <div class="field" id="fa-jml"><label for="a-jml">Jumlah</label><input id="a-jml" type="number" min="1" step="1" value="1"><div class="err"></div></div>
+    <div class="grid2"><div class="field" id="fa-tp"><label for="a-tp">Tanggal pinjam</label><input id="a-tp" type="date" value="${addDays(1)}"><div class="err"></div></div>
+    <div class="field" id="fa-tk"><label for="a-tk">Tanggal kembali</label><input id="a-tk" type="date" value="${addDays(3)}"><div class="err"></div></div></div>
+    <div class="field" id="fa-kep"><label for="a-kep">Keperluan</label><textarea id="a-kep" placeholder="Misal: praktikum Jaringan Komputer modul 4"></textarea><div class="hint">Minimal 10 karakter, agar laboran dapat menilai pengajuan.</div><div class="err"></div></div>
+    <div class="actions"><button class="btn primary" id="btn-ajukan" type="submit">Kirim pengajuan</button></div>
+  </form><aside class="form-guide"><span class="label">PROSEDUR PEMINJAMAN</span><h3>Cara meminjam</h3><p>Pengajuan diperiksa laboran.</p><div class="guide-step"><b>01</b><span>Pilih peralatan dan jumlah yang dibutuhkan.</span></div><div class="guide-step"><b>02</b><span>Tentukan periode peminjaman maksimal 14 hari.</span></div><div class="guide-step"><b>03</b><span>Pantau status persetujuan dari menu Peminjaman Saya.</span></div><div class="guide-caption"></div></aside></section>`);
+  R._pilih=null;
+  $("#f-ajuan").addEventListener("submit",e=>{e.preventDefault();clearErr();
+    const kode=$("#a-brg").value,jS=$("#a-jml").value.trim(),tp=$("#a-tp").value,tk=$("#a-tk").value,kep=$("#a-kep").value.trim();let ok=true;const b=barang(kode);const j=Number(jS);
+    if(!kode){setErr("fa-brg","Pilih barang yang akan dipinjam.");ok=false}
+    if(jS===""||!Number.isInteger(j)||j<1){setErr("fa-jml","Jumlah harus bilangan bulat minimal 1.");ok=false}
+    else if(b&&j>b.stokTersedia){setErr("fa-jml",`Jumlah melebihi stok tersedia (${b.stokTersedia} unit).`);ok=false}
+    if(!tp){setErr("fa-tp","Tanggal pinjam wajib diisi.");ok=false}else if(tp<today()){setErr("fa-tp","Tanggal pinjam tidak boleh sebelum hari ini.");ok=false}
+    if(!tk){setErr("fa-tk","Tanggal kembali wajib diisi.");ok=false}
+    else if(tp&&tk<tp){setErr("fa-tk","Tanggal kembali harus sama atau setelah tanggal pinjam.");ok=false}
+    else if(tp&&(new Date(tk)-new Date(tp))/864e5>MAX_HARI){setErr("fa-tk",`Lama peminjaman maksimal ${MAX_HARI} hari.`);ok=false}
+    if(kep.length<10){setErr("fa-kep","Keperluan wajib diisi minimal 10 karakter.");ok=false}
+    if(!ok){toast("Pengajuan belum terkirim. Perbaiki kolom yang ditandai.",true);return}
+    const btn=$("#btn-ajukan");btn.disabled=true;
+    api("POST","/api/peminjaman",{kode,jumlah:j,tglPinjam:tp,tglKembali:tk,keperluan:kep}).then(async r=>{
+      await go("status");toast(`Pengajuan ${r.peminjaman.id} terkirim. Status: Menunggu persetujuan laboran.`);
+    }).catch(e=>{btn.disabled=false;if(e.status===401)return;showFieldErrors(e,{kode:"fa-brg",jumlah:"fa-jml",tglPinjam:"fa-tp",tglKembali:"fa-tk",keperluan:"fa-kep"});toast(e.message,true)});
+  });
+},
+/* ---------- FR-07 Status ---------- */
+status(){const mine=db.peminjaman.filter(p=>p.idPengguna===sesi.id).slice().reverse();
+  shell("Peminjaman saya","Pantau status pengajuan dan jatuh tempo pengembalian",`<section class="panel">${rowsPinjam(mine,"saya")}</section>`);bindPinjamActions()}
+};
+
+window.LabPinjam={go,api,refresh,get db(){return db},get sesi(){return sesi}};
+api("GET","/api/auth/me").then(r=>{sesi=r.user;go(sesi.peran==="admin"?"dashboard":"katalog")}).catch(()=>renderLogin());
+})();
+</script>
