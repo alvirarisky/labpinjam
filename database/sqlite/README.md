@@ -1,6 +1,6 @@
 # Skema database LabPinjam (SQLite)
 
-Versi SQLite dari skema di `database/migrations/` (PostgreSQL). Nama tabel dan kolom sama persis. Diuji dengan better-sqlite3 (SQLite 3.54): **53 dari 53 kasus uji lulus**.
+Versi SQLite dari skema di `database/migrations/` (PostgreSQL). Nama tabel dan kolom sama persis. Diuji dengan `@libsql/client`: **53 dari 53 kasus uji lulus**.
 
 ## File
 
@@ -10,7 +10,7 @@ Versi SQLite dari skema di `database/migrations/` (PostgreSQL). Nama tabel dan k
 | `migrations/002_aturan_bisnis.sql` | Trigger peran, state diagram, mutasi stok, kunci detail, larangan hapus barang aktif |
 | `migrations/003_log_dan_view.sql` | `log_aktivitas` (di luar ERD), `v_peminjaman`, `v_dashboard_ringkasan` |
 | `seed_demo.sql` | Data demo prototipe; hash bcrypt cost 10 (laboran/admin123, mhs01/mhs123, mhs02/mhs123) |
-| `test/uji_constraint.js` | `node database/sqlite/test/uji_constraint.js` (butuh `better-sqlite3`) |
+| `test/uji_constraint.js` | `node database/sqlite/test/uji_constraint.js` |
 
 File SQL tidak memuat `BEGIN/COMMIT`, jadi backend menjalankannya dalam satu transaksi.
 
