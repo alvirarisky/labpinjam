@@ -58,4 +58,4 @@ VALUES ('PJM-0005', 'U002', date('now','localtime','+2 days'), date('now','local
         'Dokumentasi seminar himpunan');
 INSERT INTO detail_peminjaman (id_peminjaman, kode_barang, jumlah) VALUES ('PJM-0005', 'BRG-006', 1);
 
-INSERT INTO log_aktivitas (pesan) VALUES ('Data demo dimuat (data simulasi).');
+INSERT INTO log_aktivitas (pesan) VALUES ('Data awal dimuat.');

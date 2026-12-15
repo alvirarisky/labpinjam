@@ -8,7 +8,7 @@ const { createApp } = require('../server/app');
 
 let server, base, db;
 before(async () => {
-  db = open(':memory:');
+  db = await open(':memory:');
   server = createApp(db, { secret: 'uji' }).listen(0);
   await new Promise(r => server.once('listening', r));
   base = `http://127.0.0.1:${server.address().port}`;
@@ -25,7 +25,7 @@ function client() {
   };
   return { get: u => call('GET', u), post: (u, b) => call('POST', u, b ?? {}), put: (u, b) => call('PUT', u, b), del: u => call('DELETE', u) };
 }
-const stok = k => db.prepare('SELECT stok_total t, stok_tersedia s FROM barang WHERE kode_barang=?').get(k);
+const stok = async k => (await db.execute({ sql: 'SELECT stok_total t, stok_tersedia s FROM barang WHERE kode_barang=?', args: [k] })).rows[0];
 
 let admin, mhs1, mhs2;
 
@@ -46,8 +46,8 @@ test('FR-01: login salah, kosong, dan benar', async () => {
   assert.equal((await mhs1.get('/api/auth/me')).body.user.nama, 'Bima Saputra');
 });
 
-test('FR-01: kata sandi tersimpan sebagai hash bcrypt', () => {
-  for (const u of db.prepare('SELECT password_hash h FROM pengguna').all()) assert.match(u.h, /^\$2[aby]\$10\$/);
+test('FR-01: kata sandi tersimpan sebagai hash bcrypt', async () => {
+  for (const u of (await db.execute('SELECT password_hash h FROM pengguna')).rows) assert.match(u.h, /^\$2[aby]\$10\$/);
 });
 
 test('FR-01: pembatasan percobaan login', async () => {
@@ -100,7 +100,7 @@ test('FR-04: ajukan peminjaman dengan validasi', async () => {
     tglKembali: 'Lama peminjaman maksimal 14 hari.', keperluan: 'Keperluan wajib diisi minimal 10 karakter.' });
   r = await mhs1.post('/api/peminjaman', { kode: 'BRG-004', jumlah: 2, tglPinjam: addDays(1), tglKembali: addDays(3), keperluan: 'Praktikum Jaringan Komputer modul 4' });
   assert.equal(r.status, 201); assert.equal(r.body.peminjaman.id, 'PJM-0006'); assert.equal(r.body.peminjaman.status, 'Menunggu');
-  assert.deepEqual(stok('BRG-004'), { t: 10, s: 10 }, 'stok belum berubah saat Menunggu');
+  assert.deepEqual(await stok('BRG-004'), { t: 10, s: 10 }, 'stok belum berubah saat Menunggu');
 });
 
 test('FR-05: tolak wajib alasan; setujui mengurangi stok', async () => {
@@ -108,7 +108,7 @@ test('FR-05: tolak wajib alasan; setujui mengurangi stok', async () => {
   assert.equal(r.status, 400); assert.equal(r.body.fields.catatan, 'Alasan penolakan wajib diisi.');
   r = await admin.post('/api/peminjaman/PJM-0006/proses', { keputusan: 'setujui', catatan: 'Ambil pukul 08.00' });
   assert.equal(r.status, 200); assert.equal(r.body.peminjaman.status, 'Disetujui'); assert.equal(r.body.peminjaman.diproses, 'U001');
-  assert.deepEqual(stok('BRG-004'), { t: 10, s: 8 });
+  assert.deepEqual(await stok('BRG-004'), { t: 10, s: 8 });
   r = await admin.post('/api/peminjaman/PJM-0006/proses', { keputusan: 'tolak', catatan: 'x' });
   assert.equal(r.status, 409);
   r = await admin.post('/api/peminjaman/PJM-0004/proses', { keputusan: 'tolak', catatan: 'Router dipakai praktikum' });
@@ -120,14 +120,14 @@ test('FR-05: setujui gagal bila stok tidak cukup', async () => {
   await admin.post('/api/peminjaman/PJM-0005/proses', { keputusan: 'setujui' }); // BRG-006 tinggal 1
   const r = await admin.post(`/api/peminjaman/${r1.body.peminjaman.id}/proses`, { keputusan: 'setujui' });
   assert.equal(r.status, 409); assert.equal(r.body.error, 'Stok tidak cukup: tersedia 1, diminta 2.');
-  assert.deepEqual(stok('BRG-006'), { t: 2, s: 1 });
+  assert.deepEqual(await stok('BRG-006'), { t: 2, s: 1 });
 });
 
 test('FR-06: pengembalian baik menambah stok; hilang mengurangi stok total', async () => {
   let r = await admin.post('/api/peminjaman/PJM-0006/kembali', { kondisi: 'Baik' });
-  assert.equal(r.body.peminjaman.status, 'Dikembalikan'); assert.deepEqual(stok('BRG-004'), { t: 10, s: 10 });
+  assert.equal(r.body.peminjaman.status, 'Dikembalikan'); assert.deepEqual(await stok('BRG-004'), { t: 10, s: 10 });
   r = await admin.post('/api/peminjaman/PJM-0003/kembali', { kondisi: 'Hilang' });
-  assert.equal(r.status, 200); assert.deepEqual(stok('BRG-003'), { t: 8, s: 8 });
+  assert.equal(r.status, 200); assert.deepEqual(await stok('BRG-003'), { t: 8, s: 8 });
   r = await admin.post('/api/peminjaman/PJM-0003/kembali', { kondisi: 'Baik' });
   assert.equal(r.status, 409);
 });
@@ -152,10 +152,10 @@ test('FR-08: dashboard ringkasan', async () => {
   assert.ok(r.body.aktivitas.length > 0);
 });
 
-test('NFR-04: database menolak stok negatif atau melebihi total', () => {
-  assert.throws(() => db.prepare("UPDATE barang SET stok_tersedia = -1 WHERE kode_barang='BRG-004'").run(), /CHECK/);
-  assert.throws(() => db.prepare("UPDATE barang SET stok_tersedia = 11 WHERE kode_barang='BRG-004'").run(), /CHECK/);
-  assert.throws(() => db.prepare("UPDATE peminjaman SET status='Menunggu' WHERE id_peminjaman='PJM-0001'").run(), /Transisi/);
+test('NFR-04: database menolak stok negatif atau melebihi total', async () => {
+  await assert.rejects(() => db.execute("UPDATE barang SET stok_tersedia = -1 WHERE kode_barang='BRG-004'"), /CHECK/);
+  await assert.rejects(() => db.execute("UPDATE barang SET stok_tersedia = 11 WHERE kode_barang='BRG-004'"), /CHECK/);
+  await assert.rejects(() => db.execute("UPDATE peminjaman SET status='Menunggu' WHERE id_peminjaman='PJM-0001'"), /Transisi/);
 });
 
 test('logout menghapus sesi', async () => {

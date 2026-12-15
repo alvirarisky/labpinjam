@@ -16,7 +16,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
 
 (async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'labpinjam-'));
-  const db = open(path.join(tmp, 'uji.db'));
+  const db = await open('file:' + path.join(tmp, 'uji.db'));
   const server = createApp(db, { secret: 'uji-e2e' }).listen(0);
   await new Promise(r => server.once('listening', r));
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -98,7 +98,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     await page.click('#btn-simpan-barang');
     await page.waitForSelector('tr[data-kode="BRG-008"]');
     const rowText = await teks('tr[data-kode="BRG-008"]');
-    const dbRow = db.prepare("SELECT stok_total, stok_tersedia FROM barang WHERE kode_barang='BRG-008'").get();
+    const dbRow = (await db.execute("SELECT stok_total, stok_tersedia FROM barang WHERE kode_barang='BRG-008'")).rows[0];
     assert(rowText.includes('5 / 5') && dbRow && dbRow.stok_total === 5, `Baris: ${rowText}, DB: ${JSON.stringify(dbRow)}`);
     return 'Baris BRG-008 tampil "5 / 5" dan tersimpan di database';
   });
@@ -239,10 +239,10 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
   });
 
   await runTC('TC-18', 'NFR-02', async () => {
-    db.transaction(() => {
-      const ins = db.prepare("INSERT INTO barang (kode_barang, nama_barang, kategori, stok_total, stok_tersedia, lokasi) VALUES (?,?,'Lainnya',5,5,'Rak Z')");
-      for (let i = 9; i <= 507; i++) ins.run('BRG-' + String(i).padStart(3, '0'), 'Barang Uji ' + i);
-    })();
+    const sql = "INSERT INTO barang (kode_barang, nama_barang, kategori, stok_total, stok_tersedia, lokasi) VALUES (?,?,'Lainnya',5,5,'Rak Z')";
+    const stmts = [];
+    for (let i = 9; i <= 507; i++) stmts.push({ sql, args: ['BRG-' + String(i).padStart(3, '0'), 'Barang Uji ' + i] });
+    await db.batch(stmts, 'write');
     const elapsed = await page.evaluate(async () => { const t0 = performance.now(); await window.LabPinjam.go('barang'); return Math.round(performance.now() - t0); });
     const n = await page.locator('#tb-barang tr').count();
     assert(n === 507 && elapsed < 1000, `count=${n}, elapsed=${elapsed} ms`);
@@ -263,9 +263,9 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
   });
 
   await runTC('TC-20', 'NFR-04', async () => {
-    const r = db.prepare('SELECT count(*) total, sum(stok_tersedia < 0 OR stok_tersedia > stok_total) bad FROM barang').get();
+    const r = (await db.execute('SELECT count(*) total, sum(stok_tersedia < 0 OR stok_tersedia > stok_total) bad FROM barang')).rows[0];
     let ditolak = false;
-    try { db.prepare("UPDATE barang SET stok_tersedia = stok_total + 1 WHERE kode_barang = 'BRG-001'").run(); } catch { ditolak = true; }
+    try { await db.execute("UPDATE barang SET stok_tersedia = stok_total + 1 WHERE kode_barang = 'BRG-001'"); } catch { ditolak = true; }
     assert(r.bad === 0 && ditolak, `bad=${r.bad}, ditolak=${ditolak}`);
     return `Semua ${r.total} barang di database memenuhi 0 <= tersedia <= total; UPDATE pelanggar ditolak CHECK`;
   });

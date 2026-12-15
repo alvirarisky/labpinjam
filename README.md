@@ -1,10 +1,8 @@
 # LabPinjam: versi full-stack
 
-Ini adalah upgrade dari prototipe `uuas/LabPinjam_Final.html` menjadi aplikasi web sungguhan: **Node.js + Express + SQLite** (better-sqlite3), autentikasi dengan bcrypt dan sesi cookie, serta database relasional sesuai ERD (4 entitas) di laporan UAS. Frontend (`public/index.html`) sudah didesain ulang dengan tema "lab jaringan" (tipografi tegas, palet netral hangat dengan satu warna aksen, logo RJ45, animasi halus yang menghormati `prefers-reduced-motion`), tapi tetap aplikasi satu halaman yang bicara ke backend lewat API, bukan lagi `localStorage`.
+Ini adalah upgrade dari prototipe `uuas/LabPinjam_Final.html` menjadi aplikasi web sungguhan: **Node.js + Express + SQLite** (lewat `@libsql/client`, kompatibel Turso untuk deploy serverless), autentikasi dengan bcrypt dan sesi cookie, serta database relasional sesuai ERD (4 entitas) di laporan UAS. Frontend (`public/index.html`) sudah didesain ulang dengan tema "lab jaringan" (tipografi tegas, palet netral hangat dengan satu warna aksen, logo RJ45, animasi halus yang menghormati `prefers-reduced-motion`), tapi tetap aplikasi satu halaman yang bicara ke backend lewat API, bukan lagi `localStorage`.
 
 ## Menjalankan
-
-Butuh Node.js 22 atau lebih baru (`better-sqlite3@13` segfault di Node 20, sesuai `engines` di `package.json`).
 
 ```bash
 npm install
@@ -12,27 +10,47 @@ cp .env.example .env  # opsional, sesuaikan nilainya (lihat tabel di bawah)
 npm start             # http://localhost:3000
 ```
 
-Database `data/labpinjam.db` dibuat otomatis saat pertama kali dijalankan, lalu langsung diisi data demo.
+Tanpa `TURSO_DATABASE_URL` di `.env`, server memakai file SQLite lokal (`data/labpinjam.db`), dibuat otomatis saat pertama kali dijalankan dan langsung diisi data awal.
 
 | Akun | Nama pengguna / kata sandi |
 |---|---|
 | Laboran (admin) | `laboran` / `admin123` |
 | Mahasiswa | `mhs01` / `mhs123`, `mhs02` / `mhs123` |
 
-Untuk mengulang dari awal, jalankan `npm run reset-db` (menghapus file database), atau tekan tombol "Atur ulang data demo" di dashboard laboran.
+Untuk mengulang dari awal, jalankan `npm run reset-db` (menghapus file database lokal), atau tekan tombol "Atur ulang ke data awal" di dashboard laboran.
 
-### Variabel lingkungan (opsional)
+### Variabel lingkungan (opsional untuk lokal, wajib sebagian untuk Vercel)
 
 | Variabel | Bawaan | Fungsi |
 |---|---|---|
 | `PORT` | `3000` | Port server |
-| `DB_FILE` | `data/labpinjam.db` | Lokasi file SQLite |
+| `DB_FILE` | `data/labpinjam.db` | Lokasi file SQLite lokal, dipakai kalau `TURSO_DATABASE_URL` kosong |
+| `TURSO_DATABASE_URL` | kosong | URL database Turso (`libsql://...`). Diisi hanya untuk deploy ke Vercel |
+| `TURSO_AUTH_TOKEN` | kosong | Token akses database Turso, pasangan `TURSO_DATABASE_URL` |
 | `TZ` | `Asia/Jakarta` | Zona waktu untuk "hari ini" (jatuh tempo, validasi tanggal) |
-| `SESSION_SECRET` | dibuat otomatis di `data/.secret` | Kunci tanda tangan cookie sesi |
+| `SESSION_SECRET` | dibuat otomatis di `data/.secret` | Kunci tanda tangan cookie sesi. Wajib diisi manual untuk Vercel |
 | `COOKIE_SECURE` | `0` | Isi `1` bila server memakai HTTPS |
-| `ALLOW_DEMO_RESET` | `1` | Isi `0` untuk mematikan tombol atur ulang data demo di produksi |
+| `ALLOW_DEMO_RESET` | `1` | Isi `0` untuk mematikan tombol atur ulang data di produksi |
 
 Nilainya dibaca lewat `dotenv` dari berkas `.env` (lihat `.env.example`); tanpa berkas itu sama sekali, server tetap jalan dengan nilai bawaan di atas.
+
+## Deploy ke Vercel
+
+Vercel menjalankan kode sebagai serverless function: filesystem-nya tidak permanen, jadi database file SQLite lokal tidak bisa dipakai di sana. Backend ini memakai [Turso](https://turso.tech) (libSQL, dialek SQL yang sama dengan SQLite -- skema dan trigger yang ada jalan tanpa perubahan) sebagai database untuk deploy produksi.
+
+1. Buat database Turso (sekali saja):
+   ```bash
+   turso db create labpinjam
+   turso db show labpinjam --url            # -> TURSO_DATABASE_URL
+   turso db tokens create labpinjam          # -> TURSO_AUTH_TOKEN
+   ```
+2. Di pengaturan project Vercel, set **Root Directory** ke `labpinjam-app/` (folder ini, bukan folder `labpinjam/` di atasnya).
+3. Isi environment variable di Vercel: `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `SESSION_SECRET` (string acak panjang, jangan dikosongkan -- lihat `.env.example`). Opsional: `ALLOW_DEMO_RESET=0` untuk mematikan tombol atur ulang data di produksi.
+4. Deploy: `vercel deploy` (atau hubungkan repo lewat dashboard Vercel).
+
+`public/` otomatis dilayani Vercel sebagai file statis. `vercel.json` mengarahkan semua rute `/api/*` ke satu serverless function di `api/index.js`.
+
+Catatan: pembatas percobaan login (5 kali per 15 menit) disimpan di memori proses. Di serverless, tiap instance function punya memorinya sendiri, jadi pembatas ini berlaku per instance, bukan global -- degradasi yang diterima, bukan bug baru dari migrasi ini.
 
 ## Pengujian
 
@@ -47,10 +65,11 @@ Uji e2e menjalankan server dengan database sementara, lalu menulis hasilnya ke `
 ## Struktur
 
 ```
+api/index.js       entry point serverless Vercel (bungkus app.js yang sama)
 server/
-  server.js        titik masuk (port, file DB, secret)
+  server.js        titik masuk lokal (port, file DB, secret)
   app.js           semua route API + middleware auth/peran
-  db.js            membuka SQLite, menjalankan migrasi dan seed
+  db.js            membuka database (file lokal atau Turso), migrasi dan seed
   sql/             skema dari thread "Rancang skema database" (database/sqlite/)
     001_skema_inti.sql, 002_aturan_bisnis.sql, 003_log_dan_view.sql
     seed/seed_demo.sql
@@ -88,7 +107,7 @@ Semua endpoint memakai JSON. Jika terjadi error, responsnya berbentuk `{ "error"
 | FR-06 | `POST /api/peminjaman/:id/kembali` | admin | `{kondisi: "Baik"\|"Rusak ringan"\|"Rusak berat"\|"Hilang"}` |
 | FR-07 | `POST /api/peminjaman/:id/batal` | peminjam | hanya untuk status Menunggu |
 | FR-08 | `GET /api/dashboard` | admin | ringkasan, daftar perlu tindakan, stok habis, aktivitas |
-| | `POST /api/demo/reset` | admin | mengembalikan data demo |
+| | `POST /api/demo/reset` | admin | mengembalikan ke data awal |
 
 Stok tidak diubah oleh backend. Saat status berubah menjadi Disetujui atau Dikembalikan, trigger SQLite yang mengurangi atau menambah stok dalam transaksi yang sama. CHECK `0 ≤ stok_tersedia ≤ stok_total` menjamin NFR-04.
 

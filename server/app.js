@@ -61,28 +61,37 @@ function createApp(db, opts = {}) {
     try { const s = JSON.parse(Buffer.from(body, 'base64url').toString()); return s.exp > Date.now() ? s : null; } catch { return null; }
   }
 
+  const one = async (conn, sql, args = []) => (await conn.execute({ sql, args })).rows[0];
+  const many = async (conn, sql, args = []) => (await conn.execute({ sql, args })).rows;
+  const run = async (conn, sql, args = []) => conn.execute({ sql, args });
+  async function withTx(fn) {
+    const tx = await db.transaction('write');
+    try { const r = await fn(tx); await tx.commit(); return r; }
+    catch (e) { try { await tx.rollback(); } catch {} throw e; }
+  }
+
   const q = {
-    userById: db.prepare('SELECT id_pengguna, username, nama, nomor_induk, peran FROM pengguna WHERE id_pengguna = ?'),
-    userByName: db.prepare('SELECT * FROM pengguna WHERE username = ?'),
-    log: db.prepare('INSERT INTO log_aktivitas (id_pengguna, pesan) VALUES (?, ?)'),
+    userById: id => one(db, 'SELECT id_pengguna, username, nama, nomor_induk, peran FROM pengguna WHERE id_pengguna = ?', [id]),
+    userByName: username => one(db, 'SELECT * FROM pengguna WHERE username = ?', [username]),
+    log: (idPengguna, pesan) => run(db, 'INSERT INTO log_aktivitas (id_pengguna, pesan) VALUES (?, ?)', [idPengguna, pesan]),
   };
   const toUser = u => ({ id: u.id_pengguna, username: u.username, nama: u.nama, nomor: u.nomor_induk, peran: u.peran });
-  const log = (req, m) => q.log.run(req.user ? req.user.id : null, m);
+  const log = (req, m) => q.log(req.user ? req.user.id : null, m);
 
   // FR-01 / NFR-01: setiap request API (selain login) wajib sesi; peran dibaca ulang dari DB
-  function auth(req, res, next) {
+  async function auth(req, res, next) {
     const s = bacaSesi(req);
-    const u = s && q.userById.get(s.id);
+    const u = s && await q.userById(s.id);
     if (!u) return res.status(401).json({ error: 'Sesi berakhir. Silakan masuk kembali.' });
     req.user = toUser(u); next();
   }
   const peran = p => (req, res, next) => req.user.peran === p ? next()
     : res.status(403).json({ error: p === 'admin' ? 'Akses ditolak: halaman ini khusus laboran.' : 'Akses ditolak: fitur ini khusus mahasiswa.' });
-  const wrap = fn => (req, res, next) => { try { fn(req, res, next); } catch (e) { next(e); } };
+  const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
   // ---------- FR-01 Login / logout ----------
   const gagal = new Map(); // pembatas percobaan login: 5 kali per 15 menit per (IP, username)
-  app.post('/api/auth/login', wrap((req, res) => {
+  app.post('/api/auth/login', wrap(async (req, res) => {
     const username = String(req.body.username ?? '').trim();
     const password = String(req.body.password ?? '');
     const fields = {};
@@ -93,7 +102,7 @@ function createApp(db, opts = {}) {
     let g = gagal.get(key);
     if (g && Date.now() - g.t > 15 * 60e3) { gagal.delete(key); g = null; }
     if (g && g.n >= 5) fail(429, 'Terlalu banyak percobaan gagal. Coba lagi dalam 15 menit.');
-    const u = q.userByName.get(username);
+    const u = await q.userByName(username);
     // bandingkan dengan hash palsu jika user tidak ada, agar waktu respons sama
     const ok = bcrypt.compareSync(password, u ? u.password_hash : DUMMY_HASH);
     if (!u || !ok) {
@@ -103,15 +112,15 @@ function createApp(db, opts = {}) {
     gagal.delete(key);
     req.user = toUser(u);
     setSesi(res, u.id_pengguna);
-    log(req, `${u.nama} masuk sebagai ${u.peran}.`);
+    await log(req, `${u.nama} masuk sebagai ${u.peran}.`);
     res.json({ user: req.user });
   }));
 
-  app.post('/api/auth/logout', (req, res) => {
-    const s = bacaSesi(req); const u = s && q.userById.get(s.id);
-    if (u) q.log.run(u.id_pengguna, `${u.nama} keluar.`);
+  app.post('/api/auth/logout', wrap(async (req, res) => {
+    const s = bacaSesi(req); const u = s && await q.userById(s.id);
+    if (u) await q.log(u.id_pengguna, `${u.nama} keluar.`);
     res.clearCookie('sid', { path: '/' }); res.json({ ok: true });
-  });
+  }));
 
   app.use('/api', auth);
   app.get('/api/auth/me', (req, res) => res.json({ user: req.user }));
@@ -119,18 +128,19 @@ function createApp(db, opts = {}) {
   // ---------- Barang (FR-02 kelola, FR-03 katalog) ----------
   const toBarang = b => ({ kode: b.kode_barang, nama: b.nama_barang, kategori: b.kategori, lokasi: b.lokasi,
     stokTotal: b.stok_total, stokTersedia: b.stok_tersedia, kondisi: b.kondisi });
-  const getBarang = db.prepare('SELECT * FROM barang WHERE kode_barang = ?');
+  const getBarangC = (conn, kode) => one(conn, 'SELECT * FROM barang WHERE kode_barang = ?', [kode]);
+  const getBarang = kode => getBarangC(db, kode);
 
-  app.get('/api/barang', wrap((req, res) => {
+  app.get('/api/barang', wrap(async (req, res) => {
     const cari = String(req.query.q ?? '').trim().toLowerCase();
     const kat = String(req.query.kategori ?? '');
-    const rows = db.prepare(`SELECT * FROM barang WHERE aktif = 1
+    const rows = await many(db, `SELECT * FROM barang WHERE aktif = 1
       AND (? = '' OR lower(nama_barang) LIKE '%' || ? || '%' OR lower(kode_barang) LIKE '%' || ? || '%')
-      AND (? = '' OR kategori = ?) ORDER BY kode_barang`).all(cari, cari, cari, kat, kat);
+      AND (? = '' OR kategori = ?) ORDER BY kode_barang`, [cari, cari, cari, kat, kat]);
     res.json({ barang: rows.map(toBarang), kategori: KATEGORI });
   }));
 
-  function validasiBarang(body, mode) {
+  async function validasiBarang(body, mode) {
     const kode = String(body.kode ?? '').trim().toUpperCase();
     const nama = String(body.nama ?? '').trim();
     const kategori = String(body.kategori ?? '');
@@ -141,7 +151,7 @@ function createApp(db, opts = {}) {
     if (mode === 'tambah') {
       if (!kode) f.kode = 'Kode barang wajib diisi.';
       else if (!/^BRG-\d{3}$/.test(kode)) f.kode = 'Format kode: BRG-diikuti 3 angka, misal BRG-008.';
-      else if (getBarang.get(kode)) f.kode = `Kode ${kode} sudah dipakai.`;
+      else if (await getBarang(kode)) f.kode = `Kode ${kode} sudah dipakai.`;
     }
     if (!nama) f.nama = 'Nama barang wajib diisi.'; else if (nama.length < 3) f.nama = 'Nama barang minimal 3 karakter.';
     if (!kategori) f.kategori = 'Pilih salah satu kategori.'; else if (!KATEGORI.includes(kategori)) f.kategori = 'Kategori tidak dikenal.';
@@ -151,75 +161,79 @@ function createApp(db, opts = {}) {
     return { kode, nama, kategori, lokasi, stok, f };
   }
 
-  app.post('/api/barang', peran('admin'), wrap((req, res) => {
-    const v = validasiBarang(req.body, 'tambah');
+  app.post('/api/barang', peran('admin'), wrap(async (req, res) => {
+    const v = await validasiBarang(req.body, 'tambah');
     if (Object.keys(v.f).length) fail(400, 'Data belum tersimpan. Perbaiki kolom yang ditandai.', v.f);
-    db.prepare('INSERT INTO barang (kode_barang, nama_barang, kategori, lokasi, stok_total, stok_tersedia) VALUES (?,?,?,?,?,?)')
-      .run(v.kode, v.nama, v.kategori, v.lokasi, v.stok, v.stok);
-    log(req, `${req.user.nama} menambah barang ${v.kode}.`);
-    res.status(201).json({ barang: toBarang(getBarang.get(v.kode)) });
+    await run(db, 'INSERT INTO barang (kode_barang, nama_barang, kategori, lokasi, stok_total, stok_tersedia) VALUES (?,?,?,?,?,?)',
+      [v.kode, v.nama, v.kategori, v.lokasi, v.stok, v.stok]);
+    await log(req, `${req.user.nama} menambah barang ${v.kode}.`);
+    res.status(201).json({ barang: toBarang(await getBarang(v.kode)) });
   }));
 
-  app.put('/api/barang/:kode', peran('admin'), wrap((req, res) => {
+  app.put('/api/barang/:kode', peran('admin'), wrap(async (req, res) => {
     const kode = req.params.kode.toUpperCase();
-    const x = getBarang.get(kode);
+    const x = await getBarang(kode);
     if (!x || !x.aktif) fail(404, `Barang ${kode} tidak ditemukan.`);
-    const v = validasiBarang(req.body, 'ubah');
+    const v = await validasiBarang(req.body, 'ubah');
     const dipinjam = x.stok_total - x.stok_tersedia;
     if (!v.f.stokTotal && v.stok < dipinjam) v.f.stokTotal = `Stok total tidak boleh kurang dari ${dipinjam} unit yang sedang dipinjam.`;
     if (Object.keys(v.f).length) fail(400, 'Data belum tersimpan. Perbaiki kolom yang ditandai.', v.f);
-    db.prepare(`UPDATE barang SET nama_barang=?, kategori=?, lokasi=?, stok_total=?, stok_tersedia=?, diubah_pada=datetime('now')
-      WHERE kode_barang=?`).run(v.nama, v.kategori, v.lokasi, v.stok, v.stok - dipinjam, kode);
-    log(req, `${req.user.nama} mengubah barang ${kode}.`);
-    res.json({ barang: toBarang(getBarang.get(kode)) });
+    await run(db, `UPDATE barang SET nama_barang=?, kategori=?, lokasi=?, stok_total=?, stok_tersedia=?, diubah_pada=datetime('now')
+      WHERE kode_barang=?`, [v.nama, v.kategori, v.lokasi, v.stok, v.stok - dipinjam, kode]);
+    await log(req, `${req.user.nama} mengubah barang ${kode}.`);
+    res.json({ barang: toBarang(await getBarang(kode)) });
   }));
 
   // Hapus = soft delete (aktif = 0) agar riwayat peminjaman tetap utuh
-  app.delete('/api/barang/:kode', peran('admin'), wrap((req, res) => {
+  app.delete('/api/barang/:kode', peran('admin'), wrap(async (req, res) => {
     const kode = req.params.kode.toUpperCase();
-    const x = getBarang.get(kode);
+    const x = await getBarang(kode);
     if (!x || !x.aktif) fail(404, `Barang ${kode} tidak ditemukan.`);
-    const aktif = db.prepare(`SELECT 1 FROM detail_peminjaman d JOIN peminjaman p USING (id_peminjaman)
-      WHERE d.kode_barang = ? AND p.status IN ('Menunggu','Disetujui')`).get(kode);
+    const aktif = await one(db, `SELECT 1 FROM detail_peminjaman d JOIN peminjaman p USING (id_peminjaman)
+      WHERE d.kode_barang = ? AND p.status IN ('Menunggu','Disetujui')`, [kode]);
     if (aktif) fail(409, `${kode} tidak dapat dihapus karena masih ada pengajuan/peminjaman aktif.`);
-    db.prepare("UPDATE barang SET aktif = 0, diubah_pada = datetime('now') WHERE kode_barang = ?").run(kode);
-    log(req, `${req.user.nama} menghapus barang ${kode}.`);
+    await run(db, "UPDATE barang SET aktif = 0, diubah_pada = datetime('now') WHERE kode_barang = ?", [kode]);
+    await log(req, `${req.user.nama} menghapus barang ${kode}.`);
     res.json({ ok: true });
   }));
 
   // ---------- Peminjaman ----------
   const efektif = p => (p.status === 'Disetujui' && p.tgl_kembali_rencana < today()) ? 'Terlambat' : p.status;
-  const detailStmt = db.prepare(`SELECT d.kode_barang, d.jumlah, d.kondisi_kembali, b.nama_barang
-    FROM detail_peminjaman d JOIN barang b USING (kode_barang) WHERE d.id_peminjaman = ? ORDER BY d.id_detail`);
-  const toPinjam = p => ({
-    id: p.id_peminjaman, idPengguna: p.id_pengguna, pengguna: { nama: p.nama, nomor: p.nomor_induk },
-    tglAjuan: p.tgl_pengajuan, tglPinjam: p.tgl_pinjam, tglKembali: p.tgl_kembali_rencana, tglDikembalikan: p.tgl_dikembalikan,
-    keperluan: p.keperluan, status: p.status, statusEfektif: efektif(p), catatan: p.catatan_admin || '', diproses: p.diproses_oleh,
-    detail: detailStmt.all(p.id_peminjaman).map(d => ({ kode: d.kode_barang, namaBarang: d.nama_barang, jumlah: d.jumlah, kondisiKembali: d.kondisi_kembali }))
-  });
+  const detailOf = (conn, id) => many(conn, `SELECT d.kode_barang, d.jumlah, d.kondisi_kembali, b.nama_barang
+    FROM detail_peminjaman d JOIN barang b USING (kode_barang) WHERE d.id_peminjaman = ? ORDER BY d.id_detail`, [id]);
+  async function toPinjam(conn, p) {
+    const detail = await detailOf(conn, p.id_peminjaman);
+    return {
+      id: p.id_peminjaman, idPengguna: p.id_pengguna, pengguna: { nama: p.nama, nomor: p.nomor_induk },
+      tglAjuan: p.tgl_pengajuan, tglPinjam: p.tgl_pinjam, tglKembali: p.tgl_kembali_rencana, tglDikembalikan: p.tgl_dikembalikan,
+      keperluan: p.keperluan, status: p.status, statusEfektif: efektif(p), catatan: p.catatan_admin || '', diproses: p.diproses_oleh,
+      detail: detail.map(d => ({ kode: d.kode_barang, namaBarang: d.nama_barang, jumlah: d.jumlah, kondisiKembali: d.kondisi_kembali }))
+    };
+  }
   const SELECT_P = `SELECT p.*, u.nama, u.nomor_induk FROM peminjaman p JOIN pengguna u USING (id_pengguna)`;
-  const getP = db.prepare(`${SELECT_P} WHERE p.id_peminjaman = ?`);
+  const getP = (conn, id) => one(conn, `${SELECT_P} WHERE p.id_peminjaman = ?`, [id]);
 
   // Admin melihat semua; mahasiswa hanya miliknya sendiri (FR-07)
-  app.get('/api/peminjaman', wrap((req, res) => {
+  app.get('/api/peminjaman', wrap(async (req, res) => {
     const status = String(req.query.status ?? '');
-    let rows = req.user.peran === 'admin'
-      ? db.prepare(`${SELECT_P} ORDER BY p.id_peminjaman`).all()
-      : db.prepare(`${SELECT_P} WHERE p.id_pengguna = ? ORDER BY p.id_peminjaman`).all(req.user.id);
-    let list = rows.map(toPinjam);
+    const rows = req.user.peran === 'admin'
+      ? await many(db, `${SELECT_P} ORDER BY p.id_peminjaman`)
+      : await many(db, `${SELECT_P} WHERE p.id_pengguna = ? ORDER BY p.id_peminjaman`, [req.user.id]);
+    let list = await Promise.all(rows.map(p => toPinjam(db, p)));
     if (status) list = list.filter(p => p.statusEfektif === status);
     res.json({ peminjaman: list });
   }));
 
-  function ambil(req, id) {
-    const p = getP.get(id);
+  async function ambil(conn, req, id) {
+    const p = await getP(conn, id);
     if (!p || (req.user.peran !== 'admin' && p.id_pengguna !== req.user.id)) fail(404, `Peminjaman ${id} tidak ditemukan.`);
     return p;
   }
-  app.get('/api/peminjaman/:id', wrap((req, res) => res.json({ peminjaman: toPinjam(ambil(req, req.params.id)) })));
+  app.get('/api/peminjaman/:id', wrap(async (req, res) =>
+    res.json({ peminjaman: await toPinjam(db, await ambil(db, req, req.params.id)) })));
 
   // FR-04 Ajukan peminjaman (mahasiswa)
-  app.post('/api/peminjaman', peran('peminjam'), wrap((req, res) => {
+  app.post('/api/peminjaman', peran('peminjam'), wrap(async (req, res) => {
     const kode = String(req.body.kode ?? '').toUpperCase();
     const jS = req.body.jumlah === undefined || req.body.jumlah === null ? '' : String(req.body.jumlah).trim();
     const j = Number(jS);
@@ -227,7 +241,7 @@ function createApp(db, opts = {}) {
     const kep = String(req.body.keperluan ?? '').trim();
     const tglOk = s => /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(new Date(s));
     const f = {};
-    const b = kode ? getBarang.get(kode) : null;
+    const b = kode ? await getBarang(kode) : null;
     if (!kode) f.kode = 'Pilih barang yang akan dipinjam.';
     else if (!b || !b.aktif) f.kode = 'Barang tidak ditemukan.';
     if (jS === '' || !Number.isInteger(j) || j < 1) f.jumlah = 'Jumlah harus bilangan bulat minimal 1.';
@@ -242,88 +256,93 @@ function createApp(db, opts = {}) {
     if (kep.length < 10) f.keperluan = 'Keperluan wajib diisi minimal 10 karakter.';
     if (Object.keys(f).length) fail(400, 'Pengajuan belum terkirim. Perbaiki kolom yang ditandai.', f);
 
-    const id = db.transaction(() => {
-      const last = db.prepare("SELECT max(CAST(substr(id_peminjaman, 5) AS INTEGER)) n FROM peminjaman").get().n || 0;
+    const id = await withTx(async tx => {
+      const last = (await one(tx, "SELECT max(CAST(substr(id_peminjaman, 5) AS INTEGER)) n FROM peminjaman")).n || 0;
       const id = 'PJM-' + String(last + 1).padStart(4, '0');
-      db.prepare(`INSERT INTO peminjaman (id_peminjaman, id_pengguna, tgl_pengajuan, tgl_pinjam, tgl_kembali_rencana, keperluan)
-        VALUES (?,?,?,?,?,?)`).run(id, req.user.id, today(), tp, tk, kep);
-      db.prepare('INSERT INTO detail_peminjaman (id_peminjaman, kode_barang, jumlah) VALUES (?,?,?)').run(id, kode, j);
-      log(req, `${req.user.nama} mengajukan ${id} (${b.nama_barang} × ${j}).`);
+      await run(tx, `INSERT INTO peminjaman (id_peminjaman, id_pengguna, tgl_pengajuan, tgl_pinjam, tgl_kembali_rencana, keperluan)
+        VALUES (?,?,?,?,?,?)`, [id, req.user.id, today(), tp, tk, kep]);
+      await run(tx, 'INSERT INTO detail_peminjaman (id_peminjaman, kode_barang, jumlah) VALUES (?,?,?)', [id, kode, j]);
+      await run(tx, 'INSERT INTO log_aktivitas (id_pengguna, pesan) VALUES (?, ?)', [req.user.id, `${req.user.nama} mengajukan ${id} (${b.nama_barang} × ${j}).`]);
       return id;
-    }).immediate();
-    res.status(201).json({ peminjaman: toPinjam(getP.get(id)) });
+    });
+    res.status(201).json({ peminjaman: await toPinjam(db, await getP(db, id)) });
   }));
 
   // FR-05 Setujui / tolak (laboran). Stok dikurangi oleh trigger dalam transaksi yang sama.
-  app.post('/api/peminjaman/:id/proses', peran('admin'), wrap((req, res) => {
+  app.post('/api/peminjaman/:id/proses', peran('admin'), wrap(async (req, res) => {
     const id = req.params.id;
     const setuju = req.body.keputusan === 'setujui';
     if (!['setujui', 'tolak'].includes(req.body.keputusan)) fail(400, 'Keputusan harus "setujui" atau "tolak".');
     const catatan = String(req.body.catatan ?? '').trim();
-    db.transaction(() => {
-      const p = ambil(req, id);
+    await withTx(async tx => {
+      const p = await ambil(tx, req, id);
       if (p.status !== 'Menunggu') fail(409, `Pengajuan ${id} sudah diproses (status ${p.status}).`);
       if (!setuju && !catatan) fail(400, 'Alasan penolakan wajib diisi.', { catatan: 'Alasan penolakan wajib diisi.' });
       if (setuju) {
-        for (const d of detailStmt.all(id)) {
-          const b = getBarang.get(d.kode_barang);
+        for (const d of await detailOf(tx, id)) {
+          const b = await getBarangC(tx, d.kode_barang);
           if (d.jumlah > b.stok_tersedia) fail(409, `Stok tidak cukup: tersedia ${b.stok_tersedia}, diminta ${d.jumlah}.`,
             { catatan: `Stok tidak cukup: tersedia ${b.stok_tersedia}, diminta ${d.jumlah}.` });
         }
       }
-      db.prepare('UPDATE peminjaman SET status = ?, catatan_admin = ?, diproses_oleh = ? WHERE id_peminjaman = ?')
-        .run(setuju ? 'Disetujui' : 'Ditolak', catatan, req.user.id, id);
-      log(req, `${req.user.nama} ${setuju ? 'menyetujui' : 'menolak'} ${id}.`);
-    }).immediate();
-    res.json({ peminjaman: toPinjam(getP.get(id)) });
+      await run(tx, 'UPDATE peminjaman SET status = ?, catatan_admin = ?, diproses_oleh = ? WHERE id_peminjaman = ?',
+        [setuju ? 'Disetujui' : 'Ditolak', catatan, req.user.id, id]);
+      await run(tx, 'INSERT INTO log_aktivitas (id_pengguna, pesan) VALUES (?, ?)', [req.user.id, `${req.user.nama} ${setuju ? 'menyetujui' : 'menolak'} ${id}.`]);
+    });
+    res.json({ peminjaman: await toPinjam(db, await getP(db, id)) });
   }));
 
   // FR-06 Catat pengembalian (laboran). Kondisi per barang; stok dimutasi trigger.
-  app.post('/api/peminjaman/:id/kembali', peran('admin'), wrap((req, res) => {
+  app.post('/api/peminjaman/:id/kembali', peran('admin'), wrap(async (req, res) => {
     const id = req.params.id;
     const kondisi = String(req.body.kondisi ?? '');
     if (!KONDISI.includes(kondisi)) fail(400, 'Pilih kondisi barang saat kembali.', { kondisi: 'Pilih kondisi barang saat kembali.' });
-    db.transaction(() => {
-      const p = ambil(req, id);
+    await withTx(async tx => {
+      const p = await ambil(tx, req, id);
       if (p.status !== 'Disetujui') fail(409, `Peminjaman ${id} tidak sedang dipinjam (status ${p.status}).`);
-      db.prepare('UPDATE detail_peminjaman SET kondisi_kembali = ? WHERE id_peminjaman = ?').run(kondisi, id);
-      db.prepare("UPDATE peminjaman SET status = 'Dikembalikan', tgl_dikembalikan = ? WHERE id_peminjaman = ?").run(today(), id);
-      log(req, `${req.user.nama} mencatat pengembalian ${id} (${kondisi}).`);
-    }).immediate();
-    res.json({ peminjaman: toPinjam(getP.get(id)) });
+      await run(tx, 'UPDATE detail_peminjaman SET kondisi_kembali = ? WHERE id_peminjaman = ?', [kondisi, id]);
+      await run(tx, "UPDATE peminjaman SET status = 'Dikembalikan', tgl_dikembalikan = ? WHERE id_peminjaman = ?", [today(), id]);
+      await run(tx, 'INSERT INTO log_aktivitas (id_pengguna, pesan) VALUES (?, ?)', [req.user.id, `${req.user.nama} mencatat pengembalian ${id} (${kondisi}).`]);
+    });
+    res.json({ peminjaman: await toPinjam(db, await getP(db, id)) });
   }));
 
   // FR-07 Batalkan pengajuan sendiri yang masih Menunggu (mahasiswa)
-  app.post('/api/peminjaman/:id/batal', peran('peminjam'), wrap((req, res) => {
+  app.post('/api/peminjaman/:id/batal', peran('peminjam'), wrap(async (req, res) => {
     const id = req.params.id;
-    db.transaction(() => {
-      const p = ambil(req, id);
+    await withTx(async tx => {
+      const p = await ambil(tx, req, id);
       if (p.status !== 'Menunggu') fail(409, `Pengajuan ${id} tidak bisa dibatalkan (status ${p.status}).`);
-      db.prepare("UPDATE peminjaman SET status = 'Dibatalkan' WHERE id_peminjaman = ?").run(id);
-      log(req, `${req.user.nama} membatalkan ${id}.`);
-    }).immediate();
-    res.json({ peminjaman: toPinjam(getP.get(id)) });
+      await run(tx, "UPDATE peminjaman SET status = 'Dibatalkan' WHERE id_peminjaman = ?", [id]);
+      await run(tx, 'INSERT INTO log_aktivitas (id_pengguna, pesan) VALUES (?, ?)', [req.user.id, `${req.user.nama} membatalkan ${id}.`]);
+    });
+    res.json({ peminjaman: await toPinjam(db, await getP(db, id)) });
   }));
 
   // ---------- FR-08 Dashboard (laboran) ----------
-  app.get('/api/dashboard', peran('admin'), wrap((req, res) => {
-    const list = db.prepare(`${SELECT_P} WHERE p.status IN ('Menunggu','Disetujui') ORDER BY p.id_peminjaman`).all().map(toPinjam);
+  app.get('/api/dashboard', peran('admin'), wrap(async (req, res) => {
+    const rows = await many(db, `${SELECT_P} WHERE p.status IN ('Menunggu','Disetujui') ORDER BY p.id_peminjaman`);
+    const list = await Promise.all(rows.map(p => toPinjam(db, p)));
     const menunggu = list.filter(p => p.status === 'Menunggu');
     const aktif = list.filter(p => p.status === 'Disetujui');
     const telat = aktif.filter(p => p.statusEfektif === 'Terlambat');
+    const [jenisBarang, stokHabis, aktivitas] = await Promise.all([
+      one(db, 'SELECT count(*) n FROM barang WHERE aktif = 1'),
+      many(db, 'SELECT * FROM barang WHERE aktif = 1 AND stok_tersedia = 0 ORDER BY kode_barang'),
+      many(db, 'SELECT waktu, pesan FROM log_aktivitas ORDER BY id_log DESC LIMIT 8')
+    ]);
     res.json({
       tanggal: today(),
-      ringkasan: { menunggu: menunggu.length, dipinjam: aktif.length, terlambat: telat.length,
-        jenisBarang: db.prepare('SELECT count(*) n FROM barang WHERE aktif = 1').get().n },
+      ringkasan: { menunggu: menunggu.length, dipinjam: aktif.length, terlambat: telat.length, jenisBarang: jenisBarang.n },
       perluTindakan: [...telat, ...menunggu],
-      stokHabis: db.prepare('SELECT * FROM barang WHERE aktif = 1 AND stok_tersedia = 0 ORDER BY kode_barang').all().map(toBarang),
-      aktivitas: db.prepare('SELECT waktu, pesan FROM log_aktivitas ORDER BY id_log DESC LIMIT 8').all().map(l => ({ t: l.waktu, m: l.pesan }))
+      stokHabis: stokHabis.map(toBarang),
+      aktivitas: aktivitas.map(l => ({ t: l.waktu, m: l.pesan }))
     });
   }));
 
-  app.post('/api/demo/reset', peran('admin'), wrap((req, res) => {
+  app.post('/api/demo/reset', peran('admin'), wrap(async (req, res) => {
     if (!allowReset) fail(403, 'Atur ulang data dinonaktifkan di server ini.');
-    reset(db); res.json({ ok: true });
+    await reset(db); res.json({ ok: true });
   }));
 
   app.use('/api', (req, res) => res.status(404).json({ error: 'Endpoint tidak ditemukan.' }));
