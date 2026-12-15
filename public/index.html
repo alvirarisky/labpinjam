@@ -146,20 +146,20 @@ const efektif=p=>(p.status==="Disetujui"&&p.tglKembali<today())?"Terlambat":p.st
 /* ---------- Maskot: konektor RJ45 bermuka (idle/happy/sad/empty) ---------- */
 function mascotSvg(variant,cls){
   const faces={
-    idle:{eyes:'<circle cx="33" cy="62" r="5" fill="#1d5744"/><circle cx="59" cy="62" r="5" fill="#1d5744"/>',mouth:'M32 80 Q46 90 60 80'},
-    happy:{eyes:'<path d="M27 64 Q33 56 39 64" stroke="#1d5744" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M53 64 Q59 56 65 64" stroke="#1d5744" stroke-width="4" fill="none" stroke-linecap="round"/>',mouth:'M30 78 Q46 94 62 78'},
-    sad:{eyes:'<circle cx="33" cy="64" r="5" fill="#1d5744"/><circle cx="59" cy="64" r="5" fill="#1d5744"/>',mouth:'M32 86 Q46 76 60 86'},
-    empty:{eyes:'<line x1="28" y1="64" x2="38" y2="64" stroke="#1d5744" stroke-width="4" stroke-linecap="round"/><line x1="54" y1="64" x2="64" y2="64" stroke="#1d5744" stroke-width="4" stroke-linecap="round"/>',mouth:'M38 84a8 6 0 0 0 16 0'}
+    idle:{eyes:'<circle cx="33" cy="60" r="5" fill="#1d5744"/><circle cx="59" cy="60" r="5" fill="#1d5744"/>',mouth:'M32 76 Q46 86 60 76'},
+    happy:{eyes:'<path d="M27 62 Q33 54 39 62" stroke="#1d5744" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M53 62 Q59 54 65 62" stroke="#1d5744" stroke-width="4" fill="none" stroke-linecap="round"/>',mouth:'M30 74 Q46 90 62 74'},
+    sad:{eyes:'<circle cx="33" cy="62" r="5" fill="#1d5744"/><circle cx="59" cy="62" r="5" fill="#1d5744"/>',mouth:'M32 84 Q46 74 60 84'},
+    empty:{eyes:'<line x1="28" y1="62" x2="38" y2="62" stroke="#1d5744" stroke-width="4" stroke-linecap="round"/><line x1="54" y1="62" x2="64" y2="62" stroke="#1d5744" stroke-width="4" stroke-linecap="round"/>',mouth:'M38 80a8 6 0 0 0 16 0'}
   };
   const f=faces[variant]||faces.idle;
   return`<svg class="mascot ${cls||""}" viewBox="0 0 92 132" fill="none" aria-hidden="true">
-    <path d="M46 0 C30 14,30 26,46 34" stroke="#2f5c49" stroke-width="10" stroke-linecap="round"/>
-    <rect x="38" y="30" width="16" height="10" rx="2" fill="#f3f4e7"/>
-    <rect x="14" y="38" width="64" height="70" rx="10" fill="#fffefa" stroke="#1d5744" stroke-width="4"/>
+    <path d="M46 2 Q60 14 46 28" stroke="#2f5c49" stroke-width="8" stroke-linecap="round" fill="none"/>
+    <rect x="38" y="24" width="16" height="10" rx="2" fill="#f3f4e7"/>
+    <rect x="12" y="32" width="68" height="70" rx="16" fill="#fffefa" stroke="#1d5744" stroke-width="4"/>
     <g stroke="#c9a227" stroke-width="4" stroke-linecap="round">
-      <line x1="24" y1="108" x2="24" y2="122"/><line x1="34" y1="108" x2="34" y2="124"/>
-      <line x1="44" y1="108" x2="44" y2="126"/><line x1="54" y1="108" x2="54" y2="124"/>
-      <line x1="64" y1="108" x2="64" y2="122"/>
+      <line x1="24" y1="102" x2="24" y2="116"/><line x1="34" y1="102" x2="34" y2="118"/>
+      <line x1="46" y1="102" x2="46" y2="120"/><line x1="58" y1="102" x2="58" y2="118"/>
+      <line x1="68" y1="102" x2="68" y2="116"/>
     </g>
     <g class="mascot-eyes">${f.eyes}</g>
     <path d="${f.mouth}" stroke="#1d5744" stroke-width="4" stroke-linecap="round" fill="none"/>
