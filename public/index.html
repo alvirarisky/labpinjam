@@ -23,6 +23,7 @@ h1,h2,h3,.brand b{font-family:var(--f-body);letter-spacing:-.025em;font-weight:7
 .brand b{font-size:19px}.label,.nav-section-title,.mini-label{font-family:var(--f-body)!important;letter-spacing:.035em!important;text-transform:none!important;font-size:11px!important}
 .hero-copy h1{font-family:var(--f-body);font-weight:700;font-size:clamp(44px,5vw,68px);letter-spacing:-.045em;line-height:1.1}
 .hero-copy p{font-size:15px;line-height:1.5;max-width:350px;color:#D7E7DD}
+.hero-hook{font:600 14px var(--f-body);letter-spacing:.01em;color:#9fc7ae;margin:0}
 .hero-bottom{font:12px var(--f-body);letter-spacing:0}
 .login-hero:after{display:none}.login-hero{background:#1c382e;min-height:640px}
 .login-card h2{font-size:30px;letter-spacing:-.025em}.login-kicker,.eyebrow{display:none}
@@ -191,7 +192,7 @@ const ADMIN_ONLY=new Set(["dashboard","pengajuan","aktif","barang","riwayat"]);
 /* ---------- FR-01 Login ---------- */
 function renderLogin(err){
   sesi=null;
-  app.innerHTML=`<div class="login"><section class="login-hero"><div class="brand"><div class="brand-mark"><img class="labpinjam-logo" src="logo.png" alt="Logo LabPinjam RJ45 dan crimping tool"></div><div><b>LabPinjam</b><div class="small" style="color:#acc8b7">Peminjaman barang laboratorium</div></div></div><div class="hero-copy"><h1 aria-label="Peminjaman barang lab."><span id="hero-type" aria-hidden="true"></span></h1><p>Cek stok, ajukan pinjam, pantau pengembalian.</p></div></section><section class="login-right"><div class="login-card"><h2>Masuk</h2><p class="login-note">Gunakan akun mahasiswa atau laboran.</p>
+  app.innerHTML=`<div class="login"><section class="login-hero"><div class="brand"><div class="brand-mark"><img class="labpinjam-logo" src="logo.png" alt="Logo LabPinjam RJ45 dan crimping tool"></div><div><b>LabPinjam</b><div class="small" style="color:#acc8b7">Peminjaman barang laboratorium</div></div></div><div class="hero-copy"><p class="hero-hook">Bingung mau pinjam alat lab?</p><h1 aria-label="LabPinjam solusinya."><span id="hero-type" aria-hidden="true"></span></h1><p>Cek stok, ajukan pinjam, pantau pengembalian.</p></div></section><section class="login-right"><div class="login-card"><h2>Masuk</h2><p class="login-note">Gunakan akun mahasiswa atau laboran.</p>
     <div class="brand"><div class="brand-mark"><img class="labpinjam-logo" src="logo.png" alt="Logo LabPinjam RJ45 dan crimping tool"></div><div><b>LabPinjam</b><div class="muted small">Peminjaman Barang Laboratorium</div></div></div>
     <form id="f-login" novalidate>
       <div class="field" id="fl-user"><label for="lg-user">Nama pengguna</label><input id="lg-user" autocomplete="username"><div class="err"></div></div>
@@ -200,7 +201,7 @@ function renderLogin(err){
       <button class="btn primary" id="btn-login" type="submit">Masuk</button>
     </form>
   </div></section></div>`;
-  typeLoop($("#hero-type"),["Peminjaman","barang lab."]);
+  typeLoop($("#hero-type"),["LabPinjam","solusinya."]);
   $("#f-login").addEventListener("submit",e=>{e.preventDefault();
     const u=$("#lg-user").value.trim(),p=$("#lg-pass").value;
     clearErr();let ok=true;
